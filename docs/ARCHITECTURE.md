@@ -1,4 +1,4 @@
-# Architecture
+﻿# Architecture
 ```mermaid
 flowchart TD
  A[GitHub public API] --> B[Node snapshot sync in Actions]
@@ -30,7 +30,7 @@ Snapshot parsing whitelists profile counts, normalizes dates, rejects unsafe/pri
 
 `scripts/metadata.mjs` consumes `NEXUS_SITE_URL` from `actions/configure-pages`'s actual `base_url`. It stages canonical/Open Graph/Twitter/WebSite metadata, one-URL sitemap and robots files before artifact upload. No guessed deployment URL, person credentials, fabricated dates or language routes. Root and project Pages paths are supported; custom domains require an explicit policy update. Existing owner metadata outside managed markers causes a reviewable build failure. `share-card.svg` and its 1200×630 PNG use the existing provisional geometry; `npm run share:card` regenerates the raster with Chrome/Edge.
 
-The independent CDP browser runner has no package dependencies, uses an isolated temporary profile, serves local fixtures and intercepts external traffic. Fixtures and screenshots remain outside `site/`. CI runs Node and browser checks; only the deploy job gets Pages write/OIDC permissions, and only `site/` is uploaded. Actual remote workflow execution remains an owner gate.
+The independent CDP browser runner has no package dependencies, uses an isolated temporary profile, serves local fixtures and intercepts external traffic. Fixtures and screenshots remain outside `site/`. CI runs Node and browser checks; only the deploy job gets Pages write/OIDC permissions, and only `site/` is uploaded. Actual authorized CI and Pages execution was verified on 2026-12-06; release evidence is recorded in docs/QA.md.
 
 ## Public activity sample (NEX-204)
 

@@ -32,12 +32,11 @@ Computed style samples across both themes, all locales and the main/dialog state
 
 The audit found and fixed insufficient control-border contrast, untranslated assistive labels, an unnamed visible release-search field, placeholder contrast, skip-link focus and dialog focus escape. Representative mobile/desktop pages and dialogs were visually inspected. This is a scoped contrast/keyboard audit, **not a complete WCAG 2.2 conformance assessment**. Screen-reader combinations and all zoom/browser/platform states remain outside this evidence.
 
-## Remaining release gates
+## Release status and remaining content
 
-No `.git` directory exists in this supplied package; branch, diff/history, origin and repository permissions cannot be verified. No push, remote workflow execution, Pages configuration or deployment occurred. Owner must select/create the repository, authorize publication, enable Pages using Actions, review actual run logs/artifact and verify the resulting URL. Canonical/sitemap/social previews must then be checked at that actual root or project URL. For project Pages sites, a project-path robots.txt does not replace the origin-root crawling policy.
+The original package had no Git history or deployment authorization on 2026-12-05. Owner authorized creation/push/publication of the prepared version on 2026-12-06. The repository, protected main branch, restricted Pages environment and actual HTTPS site are now verified; see the publication evidence below. Existing copy and provisional geometry were preserved under that authorization. Full canonical glyph rules are still unavailable.
 
-Owner approval is also required for existing personal copy, the provisional sigil/social art and multilingual CV. Canonical glyph files/rules, editorial articles and approved demo inputs have not been supplied. The original Genesis report of blocked browser/API access is historical and superseded by the successful local and live API checks above.
-
+Remaining inputs: approved multilingual CV/contact scope, verified article content, approved sandbox demo sources and canonical glyph files/rules. No qualifications, private contact data, article dates or glyph canon were invented. Search indexing/social-platform cache refresh and a complete WCAG conformance assessment are outside the verified release evidence.
 ## Changed files in this delivery
 
 - UI and data: `site/index.html`, `site/src/app.mjs`, `site/src/i18n.mjs`, `site/src/model.mjs`, `site/src/github.mjs`, `site/src/project-api.mjs`, `site/src/project-panel.mjs`, `site/src/markdown.mjs`, `site/src/releases.mjs`, `site/src/release-panel.mjs`, `site/src/atlas.mjs`, `site/src/activity.mjs`, `site/src/activity-panel.mjs`, `site/src/roadmap.mjs`, `site/data/github.json`.
@@ -46,7 +45,7 @@ Owner approval is also required for existing personal copy, the provisional sigi
 - Tests: `tests/model.test.mjs`, `tests/github.test.mjs`, `tests/project-api.test.mjs`, `tests/markdown.test.mjs`, `tests/releases.test.mjs`, `tests/atlas.test.mjs`, `tests/metadata.test.mjs`, `tests/activity.test.mjs`, `tests/roadmap.test.mjs`.
 - Documentation: `README.md`, `TASKS.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/DESIGN_SYSTEM.md`, `docs/SECURITY.md`, `docs/QA.md`. Engineering entry points, role/skill contracts, PROJECT.md and the original launcher were preserved.
 
-No Git diff is available because the supplied directory is not a repository. This inventory records the actual edited/new paths rather than claiming a branch/commit comparison.
+The original delivery inventory above predates Git initialization. Publication established main/origin with a GitHub noreply commit identity; `.gitattributes` additionally normalizes text in Git and preserves Windows launcher line endings. Local reports/tools/auth scratch files remain ignored.
 
 
 
@@ -55,3 +54,17 @@ No Git diff is available because the supplied directory is not a repository. Thi
 Owner authorized repository creation, push and publication. Release checks on Node 22.23.5: npm test 62/62 passed (931.873 ms); browser matrix 20/20 passed, zero console errors/exceptions, 26 screenshots in ignored `.qa-artifacts/release-2026-12-06/`. Both workflows passed actionlint 1.7.12. A separate security scan of all 68 candidate public files found no real credential material, personal email, phone numbers, machine user paths or symlinks; PNG contains only IHDR/IDAT/IEND chunks. Negative test fixtures remain outside the Pages artifact.
 
 All five Actions are pinned to verified official release commits; transitive upload-artifact is also pinned. Runner fixed to ubuntu-24.04 with installed Chrome, job timeouts, disabled credential persistence/caching and one-day visible-only site artifact. The approved new repository and Pages workflow source exist; initial live deployment evidence will be recorded after remote completion. The earlier no-Git/no-authorization statements above describe the original package state, not the current authorized release.
+
+## Actual publication evidence · 2026-12-06
+
+- Repository: https://github.com/TheDEvorger/thedevorger.github.io ; actual site: https://thedevorger.github.io/ . Created empty under the verified owner, with no overwrite of an existing repository or any other account/repository settings.
+- Released source commit: `6c5a4c7085523410dd04c224b56a3f3297751602`, author/committer GitHub noreply. Only 69 reviewed project paths were committed; `.qa-artifacts`, env files and credentials are absent from Git.
+- Remote [CI run 47611684912](https://github.com/TheDEvorger/thedevorger.github.io/actions/runs/47611684912): success. Remote [Deploy Nexus run 47611684860](https://github.com/TheDEvorger/thedevorger.github.io/actions/runs/47611684860): build and deploy success. Node tests, installed Chrome, 20-scenario browser gate, public sync, configured metadata generation and artifact upload all passed on GitHub's Ubuntu 24.04 runner.
+- Actual Pages artifact `github-pages` ID 15971333329, ZIP 174,500 bytes, SHA-256 `7da8af67a02b0f0133f0c7348a5258aaf8984e7265390270f369c45d11f6c5df`. Download bytes matched GitHub's artifact digest. TAR contains exactly 22 approved site files, no symlinks/hardlinks or unexpected paths. All 18 unchanged static files match reviewed Git bytes; generated index/sitemap/robots match the local generator output for the actual Pages URL.
+- Published snapshot is complete and public-only: 14 repositories, fetched `2026-12-06T05:10:12.233Z`, SHA-256 `0602ad311b9cb42468be53d3d3518d7b1bacb9f418b62a5ee30b4abe483d5a15`. Raw schema/profile/repository fields were checked against explicit allowlists.
+- Real production Chrome checks: **16/16 passed**, Node 22.23.5, tested 2026-12-06T05:12:04Z–05:12:16Z, with zero browser exceptions/console errors. No mocks, auth headers or release-binary downloads. All 12 responsive/theme/locale combinations pass; real Core README renders, 4 releases/4 assets load, and limited public activity is retrieved. Live canonical/OpenGraph/WebSite JSON-LD, sitemap, robots and 1200×630 PNG match the public URL. Three actual production captures were visually inspected.
+- HTTP root redirects 301 to HTTPS; HTTPS root returns 200 and HSTS `max-age=31556952`. Pages API confirms `https_enforced:true`. Site/JSON/PNG/sitemap/robots return expected MIME types. `/AGENTS.md`, `/docs/QA.md`, `/.git/config`, `/.env`, and the local auth scratch path all return 404 on Pages. GitHub source remains intentionally public.
+- Repository policies were read back after applying: secret scanning and push protection enabled; Actions require full SHA pinning and allow GitHub-owned actions only; default job token read-only and cannot approve PRs; all external contributor runs require approval; main-only Pages environment; main protected against force-push/deletion including admins. No long-lived PAT was added to Actions, source, Git config remote URL or site.
+- Local evidence: ignored `.qa-artifacts/release-2026-12-06/browser-report.json`, `live-browser-report.json`, `artifact-report.json`, 26 fixture screenshots and three actual production screenshots. Reports are local verification artifacts, not published site content.
+
+Documentation-only follow-up commits do not change the verified runtime; their own resulting CI/deploy status must also be checked before reporting final completion. A scheduled successful sync will naturally change the published JSON timestamp/hash; the hashes above identify the inspected first release, not all future builds.

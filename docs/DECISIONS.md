@@ -1,4 +1,4 @@
-# ADR-001: Dependency-free MVP
+﻿# ADR-001: Dependency-free MVP
 React/TypeScript proposed initially. npm registry unavailable in creation environment. Native HTML/CSS/ESM chosen to deliver a working, testable product instead of unverified dependencies. No TS compile-time checks yet. Migration requires ADR, lockfile and parity tests.
 # ADR-002: CI snapshot/live fallback
 Refresh on push, manual dispatch and twice daily; fresh snapshot avoids per-visitor requests. Failed sync stops deploy; retain prior successful publication.
@@ -28,3 +28,5 @@ The original development board already authorizes a roadmap. Curate five product
 
 # ADR-011: Authorized publication with repository-scoped safeguards
 Owner authorized creating TheDEvorger/thedevorger.github.io, pushing the prepared version and publishing it on 2026-12-06. Use the existing GitHub Credential Manager session only in process memory; verify account/owner/repository IDs before changes and never store token values in project files or remote URLs. Git commit identity is repository-local GitHub noreply. Only reviewed project paths are staged; local reports/tools/auth scratch files stay ignored. Workflow dependencies use verified immutable official commit references, disabled credential persistence, fixed runner image and least-privilege jobs. Repository policy requires full SHA pinning, allows GitHub-owned Actions only, restricts foreign contributor workflows to owner approval, uses read-only default tokens and limits Pages deployment to main. Secret scanning/push protection and enforced HTTPS are enabled. These controls reduce risk; publication is complete only after actual remote jobs, deployed content and HTTPS are verified. No CV/contact details or glyph canon are invented by authorization to publish.
+
+ADR-011 release verification: initial CI 47611684912 and Pages 47611684860 succeeded for commit 6c5a4c7085523410dd04c224b56a3f3297751602 on 2026-12-06. Artifact digest/source boundaries, enforced HTTPS and 16 actual-browser production checks passed. Main force-push/deletion protection includes admins; routine fast-forward maintenance remains possible. Current publication permission covers this prepared version, not invented CV/contact data, canonical glyph rules or unrelated account-wide changes.
