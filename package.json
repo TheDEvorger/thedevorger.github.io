@@ -1,0 +1,17 @@
+{
+  "name": "alekrythae-nexus",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "browser:check": "node scripts/browser-check.mjs",
+    "sync": "node scripts/sync.mjs",
+    "metadata": "node scripts/metadata.mjs",
+    "share:card": "node scripts/share-card.mjs"
+  }
+}

@@ -1,0 +1,2 @@
+import {fetchGithub} from '../site/src/github.mjs';import {writeFile,rename} from 'node:fs/promises';
+const target=new URL('../site/data/github.json',import.meta.url);const temp=new URL('../site/data/github.tmp',import.meta.url);try{const snapshot=await fetchGithub(process.env.GITHUB_TOKEN);snapshot.kind='snapshot';await writeFile(temp,JSON.stringify(snapshot,null,2)+'\n');await rename(temp,target);console.log(`Snapshot: ${snapshot.repos.length} public repositories`);}catch(e){console.warn('GitHub sync failed; existing snapshot retained:',e.message);process.exitCode=1;}

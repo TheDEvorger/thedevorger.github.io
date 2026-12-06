@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title description">
+  <title id="title">Ałek’ryŧhæ Nexus · TheDEvorger</title>
+  <desc id="description">Engineering, software and creative systems. Existing provisional astrolabe artwork; no canonical glyphs.</desc>
+  <rect width="1200" height="630" fill="#0c1017"/>
+  <rect x="24" y="24" width="1152" height="582" rx="12" fill="#101620" stroke="#303641"/>
+  <path d="M48 104V48h56M1096 48h56v56M48 526v56h56M1096 582h56v-56" fill="none" stroke="#d4bd88" stroke-width="2" opacity=".7"/>
+  <text x="80" y="112" fill="#d4bd88" font-family="Arial,sans-serif" font-size="13" letter-spacing="4">THE ENGINEERING ARCHIVE</text>
+  <g font-family="Georgia,'Times New Roman',serif" font-size="80">
+    <text x="76" y="250" fill="#eee9df">Ałek’ryŧhæ</text>
+    <text x="80" y="340" fill="#d4bd88">Nexus</text>
+  </g>
+  <path d="M80 385h570" stroke="#303641"/>
+  <text x="80" y="442" fill="#eee9df" font-family="Arial,sans-serif" font-size="26">TheDEvorger</text>
+  <text x="80" y="490" fill="#aeb7c5" font-family="Arial,sans-serif" font-size="20">Engineering · Software · Creative systems</text>
+  <svg x="735" y="80" width="410" height="410" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" fill="none"><defs><radialGradient id="g"><stop stop-color="#b69a5d" stop-opacity=".15"/><stop offset="1" stop-color="#b69a5d" stop-opacity="0"/></radialGradient><pattern id="p" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" stroke="#a99464" stroke-opacity=".11"/></pattern></defs><rect x="15" y="15" width="450" height="450" fill="url(#p)"/><circle cx="240" cy="240" r="210" fill="url(#g)"/><g stroke="#bda46c"><circle cx="240" cy="240" r="201" opacity=".18"/><circle cx="240" cy="240" r="181" opacity=".7"/><circle cx="240" cy="240" r="170" opacity=".3" stroke-dasharray="2 8"/><circle cx="240" cy="240" r="138" opacity=".65"/><circle cx="240" cy="240" r="106" opacity=".3"/><path d="M240 17v446M17 240h446M83 83l314 314M397 83 83 397" opacity=".25"/><path d="M240 52 428 240 240 428 52 240Z M240 102 378 240 240 378 102 240Z" opacity=".45"/><ellipse cx="240" cy="240" rx="181" ry="69" transform="rotate(-32 240 240)" opacity=".5"/><ellipse cx="240" cy="240" rx="181" ry="69" transform="rotate(32 240 240)" opacity=".5"/><path d="M240 127 311 326 240 291 169 326Z M192 267h96 M240 142v195" stroke-width="2.6"/><circle cx="240" cy="240" r="8" fill="#d4be88"/><path d="M240 28l6 11-6 11-6-11zM240 430l6 11-6 11-6-11zM28 240l11-6 11 6-11 6zM430 240l11-6 11 6-11 6z" fill="#c9b37c"/></g><g fill="#bda46c" font-family="Georgia,serif" font-size="10" letter-spacing="4" text-anchor="middle"><text x="240" y="79">N</text><text x="240" y="410">S</text><text x="75" y="244">W</text><text x="405" y="244">E</text></g></svg>
+</svg>
