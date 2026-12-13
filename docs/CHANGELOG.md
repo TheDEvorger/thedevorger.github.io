@@ -16,5 +16,5 @@ Additional local refinement: three source-pinned multilingual project briefs, do
 # Atmosphere · 2026-12-13
 
 - Featured projects rank by latest public code push (`pushed_at`) instead of stars; `pushed_at` joins the allowlisted snapshot fields.
-- Owner-supplied moon and horizon art: hero orrery, blurred fixed atmosphere with starfield, glass surfaces, gold-gradient actions and a Connection panorama. Metadata-free WebP, 186 KB total, panorama lazy.
+- Owner-supplied moon and horizon art: hero orrery, lightly blurred night-graded fixed atmosphere with starfield, glass surfaces, gold-gradient actions and a Connection panorama. Metadata-free WebP, 197 KB total, panorama lazy.
 - Content gate refuses text/EXIF/XMP/C2PA metadata in every raster asset and JPEG APP1/APP11/COM segments.

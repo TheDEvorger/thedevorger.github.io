@@ -146,18 +146,19 @@ main:focus{outline:none}
 @media print{.filters-secondary,.archive-summary,#catalogue-share-url,#share-status{display:none!important}}
 
 /* Nexus atmosphere: owner-supplied moon and horizon art, re-encoded as metadata-free WebP.
-   Text contrast comes from the veil, never from the picture. Worst cases, computed from measured
-   pixels: obsidian veil over the brightest atmosphere pixel → muted text 5.8:1, control borders 3.3:1;
-   parchment veil over the darkest → gold 5.1:1, borders 3.2:1 (before sepia). The contact card over
-   the panorama extremes keeps muted text ≥5.3:1 and borders ≥3.0:1 in both themes.
+   atmosphere.webp is lightly blurred (1px) and night-graded: luminance is remapped so the brightest
+   decoded pixel is L 0.0456, below the 0.049 control-border budget, while hue and detail survive.
+   Obsidian needs no veil: worst case muted text 5.4:1, gold 6.0:1, control borders 3.1:1. Parchment
+   lays a light veil over it: worst case gold 5.0:1, borders 3.1:1 before the lightening sepia. The
+   contact card over the panorama extremes keeps muted text ≥5.3:1 and borders ≥3.0:1 in both themes.
    Auras sit below the veil; text panels carry their own glass. Motion stops under reduced motion. */
-:root{--veil:rgba(10,13,20,.78);--aura-a:rgba(40,150,255,.55);--aura-b:rgba(212,170,96,.35);--header:rgba(12,16,23,.72);--glass:rgba(20,27,39,.74);--glass-strong:rgba(9,13,21,.8);--glass-line:rgba(160,190,230,.14);--glass-sheen:rgba(255,255,255,.045);--sep:rgba(212,189,136,.34);--halo:rgba(70,170,255,.3);--star:.55}
+:root{--veil:transparent;--aura-a:transparent;--aura-b:transparent;--header:rgba(12,16,23,.72);--glass:rgba(20,27,39,.74);--glass-strong:rgba(9,13,21,.8);--glass-line:rgba(160,190,230,.14);--glass-sheen:rgba(255,255,255,.045);--sep:rgba(212,189,136,.34);--halo:rgba(70,170,255,.3);--star:.55}
 html[data-theme=parchment]{--veil:rgba(244,239,229,.9);--aura-a:rgba(110,160,240,.45);--aura-b:rgba(220,160,80,.45);--header:rgba(244,239,229,.82);--glass:rgba(255,250,240,.78);--glass-strong:rgba(255,250,240,.86);--glass-line:rgba(114,82,30,.2);--glass-sheen:rgba(255,255,255,.5);--sep:rgba(114,82,30,.3);--halo:rgba(70,140,230,.22);--star:0}
 html{scrollbar-color:#3a4558 transparent}
 html[data-theme=parchment]{scrollbar-color:#b9a988 transparent}
 ::selection{background:rgba(212,189,136,.35)}
 body::before,body::after{content:'';position:fixed;inset:0;pointer-events:none}
-body::before{z-index:-2;background:linear-gradient(var(--veil),var(--veil)),radial-gradient(55% 50% at 85% 5%,var(--aura-a),transparent 70%),radial-gradient(45% 40% at 5% 95%,var(--aura-b),transparent 70%),url(atmosphere.webp) center 35%/cover no-repeat,var(--bg)}
+body::before{z-index:-2;background:linear-gradient(var(--veil),var(--veil)),radial-gradient(55% 50% at 85% 5%,var(--aura-a),transparent 70%),radial-gradient(45% 40% at 5% 95%,var(--aura-b),transparent 70%),url(atmosphere.webp) center 40%/cover no-repeat,var(--bg)}
 body::after{z-index:-1;opacity:var(--star);background-image:radial-gradient(1px 1px at 23px 41px,#fff 50%,transparent),radial-gradient(1px 1px at 141px 97px,#cfe6ff 50%,transparent),radial-gradient(1.5px 1.5px at 212px 13px,#fff 50%,transparent),radial-gradient(1px 1px at 87px 178px,#fff 50%,transparent),radial-gradient(1px 1px at 251px 221px,#ffe9c4 50%,transparent),radial-gradient(1.5px 1.5px at 175px 262px,#cfe6ff 50%,transparent);background-size:280px 280px,280px 280px,280px 280px,410px 410px,410px 410px,410px 410px;-webkit-mask:linear-gradient(90deg,#000,rgba(0,0,0,.18) 20%,rgba(0,0,0,.18) 80%,#000);mask:linear-gradient(90deg,#000,rgba(0,0,0,.18) 20%,rgba(0,0,0,.18) 80%,#000);animation:twinkle 9s ease-in-out infinite alternate}
 /* Stars stay at the margins so they never read as punctuation inside the text column. */
 html[data-theme=parchment] body::before{filter:sepia(.3)}
