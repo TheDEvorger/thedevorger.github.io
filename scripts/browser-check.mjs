@@ -286,6 +286,8 @@ try {
   const page = targets.find(target => target.type === 'page');
   assert.ok(page?.webSocketDebuggerUrl, 'Chrome exposed a page target');
   cdp = await CDP.open(page.webSocketDebuggerUrl);
+  // Hosted runners are slower and GPU-less; NEXUS_CPU_THROTTLE=4 reproduces their timing locally.
+  if (process.env.NEXUS_CPU_THROTTLE) await cdp.send('Emulation.setCPUThrottlingRate', {rate: Number(process.env.NEXUS_CPU_THROTTLE)});
   cdp.on('Runtime.exceptionThrown', event => exceptions.push(event.exceptionDetails.exception?.description ?? event.exceptionDetails.text));
   cdp.on('Runtime.consoleAPICalled', event => { if (['error', 'assert'].includes(event.type)) consoleErrors.push(event.args.map(argument => argument.value ?? argument.description).join(' ')); });
   cdp.on('Network.loadingFailed', event => { if (event.canceled) canceledRequests.push(event); });
@@ -724,7 +726,7 @@ try {
   snapshotDelay=500;
   const initialSnapshotRequests=externalRequests.length;
   await cdp.send('Page.navigate',{url:`${origin}/?initial-snapshot-delay=1`});
-  await waitUntil(()=>evaluate("location.search==='?initial-snapshot-delay=1' && document.documentElement.classList.contains('js') && document.getElementById('catalogue-refresh').disabled"),'initial snapshot protects refresh action');
+  await waitUntil(()=>evaluate("location.search==='?initial-snapshot-delay=1' && document.documentElement?.classList.contains('js') && document.getElementById('catalogue-refresh')?.disabled===true"),'initial snapshot protects refresh action');
   await evaluate("document.getElementById('catalogue-refresh').click()");
   assert.equal(externalRequests.length,initialSnapshotRequests,'Initial snapshot loading cannot race a manual live refresh');
   await waitUntil(()=>evaluate("document.querySelectorAll('#repo-list article').length===3 && !document.getElementById('catalogue-refresh').disabled"),'initial snapshot completes and enables explicit refresh');
@@ -927,7 +929,7 @@ try {
   const beforeNoScript=externalRequests.length;
   await cdp.send('Emulation.setScriptExecutionDisabled',{value:true});
   await cdp.send('Page.navigate',{url:`${origin}/?no-javascript=1`});
-  await waitUntil(()=>evaluate("document.readyState==='complete' && Boolean(document.getElementById('static-catalogue'))"),'no-JavaScript static catalogue');
+  await waitUntil(()=>evaluate("location.search==='?no-javascript=1' && document.readyState==='complete' && Boolean(document.getElementById('static-catalogue'))"),'no-JavaScript static catalogue');
   assert.equal(await evaluate("document.getElementById('repo-list').children.length"),0,'Disabled JavaScript leaves no inferred dynamic records');
   assert.equal(await evaluate("document.querySelectorAll('#static-catalogue li a').length"),actualSnapshot.repos.length,'Static HTML retains actual saved public repositories without JavaScript');
   assert.equal(await evaluate("document.getElementById('static-catalogue').hidden"),false,'Static catalogue is visible without JavaScript');
@@ -945,7 +947,7 @@ try {
       for (const theme of ['obsidian','parchment']) {
         await evaluate(`localStorage.setItem('nexus-lang',${JSON.stringify(lang)});localStorage.setItem('nexus-theme',${JSON.stringify(theme)})`);
         await cdp.send('Page.navigate',{url:`${origin}/404.html?check=${width}-${lang}-${theme}`});
-        await waitUntil(()=>evaluate(`document.readyState==='complete' && document.querySelector('h1')?.textContent===${JSON.stringify(notFoundTitles[lang])}`),'localized 404');
+        await waitUntil(()=>evaluate(`location.search===${JSON.stringify(`?check=${width}-${lang}-${theme}`)} && document.readyState==='complete' && document.querySelector('h1')?.textContent===${JSON.stringify(notFoundTitles[lang])}`),'localized 404');
         assert.deepEqual(await evaluate('({lang:document.documentElement.lang,theme:document.documentElement.dataset.theme})'),{lang,theme},'404 restores chosen language and theme');
         assert.equal(await evaluate("document.querySelector('a.primary').href"),`${origin}/`,'404 Home link resolves to site root');
         assert.equal(await evaluate("document.querySelector('a.secondary').href"),`${origin}/#projects`,'404 Projects link resolves to archive');

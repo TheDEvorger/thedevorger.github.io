@@ -18,3 +18,5 @@ Additional local refinement: three source-pinned multilingual project briefs, do
 - Featured projects rank by latest public code push (`pushed_at`) instead of stars; `pushed_at` joins the allowlisted snapshot fields.
 - Owner-supplied moon and horizon art: hero orrery, lightly blurred night-graded fixed atmosphere with starfield, glass surfaces, gold-gradient actions and a Connection panorama. Metadata-free WebP, 197 KB total, panorama lazy.
 - Content gate refuses text/EXIF/XMP/C2PA metadata in every raster asset and JPEG APP1/APP11/COM segments.
+
+- Browser gate made reliable on slower GPU-less runners: clipped orrery overflow, continuous motion limited to the two orbits, navigation-safe waits and a `NEXUS_CPU_THROTTLE` diagnostic.
