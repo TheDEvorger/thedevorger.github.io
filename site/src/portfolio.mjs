@@ -52,9 +52,9 @@ export function evidenceBranches(repos, technologies = []) {
 export function renderEvidence(container, repos, {translate:t,onFilter,onOpen,technologies = []}) {
   const doc=container.ownerDocument;
   const node=(tag,text)=>{const el=doc.createElement(tag); if(text!==undefined)el.textContent=text;return el;};
-  container.replaceChildren(...evidenceBranches(repos, technologies).map(branch=>{
+  // Owner decision 2026-12-13: a discipline without public evidence is omitted, not shown as an empty card.
+  container.replaceChildren(...evidenceBranches(repos, technologies).filter(branch=>branch.nodes.length).map(branch=>{
     const article=node('article'); const heading=node('h3',t(branch.id)); article.append(heading);
-    if(!branch.nodes.length)article.append(node('p',t('evidenceMissing')));
     for(const item of branch.nodes) {
       const disclosure=node('details'); const summary=node('summary',item.label); disclosure.append(summary);
       disclosure.append(node('p',t(item.sources?.length ? 'evidenceVerified' : 'evidenceLanguage')));
