@@ -1,12 +1,14 @@
 import {OWNER, safeRepo} from './model.mjs';
 
+// Last code push is the activity signal; metadata-only updated_at is the fallback for older snapshots.
+const lastActivity = repo => Date.parse(repo.pushed ?? repo.updated) || 0;
+
 // This is a disclosed metadata ranking, not editorial endorsement or skill scoring.
 export function featuredProjects(repos, limit = 3) {
   return repos.filter(repo => safeRepo(repo) && !repo.fork && !repo.archived && repo.language &&
     ![OWNER.toLowerCase(), 'thedevorger.github.io'].includes(repo.name.toLowerCase()))
     .sort((a,b) => Number(Boolean(b.description)) - Number(Boolean(a.description)) ||
-      (b.stars ?? -1) - (a.stars ?? -1) || (Date.parse(b.updated) || 0) - (Date.parse(a.updated) || 0) ||
-      a.name.localeCompare(b.name, 'en'))
+      lastActivity(b) - lastActivity(a) || a.name.localeCompare(b.name, 'en'))
     .slice(0, Math.min(4, Math.max(0, limit)));
 }
 

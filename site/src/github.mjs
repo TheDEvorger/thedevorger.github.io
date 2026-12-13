@@ -48,8 +48,8 @@ export async function fetchGithub(token, {fetchImpl = globalThis.fetch, signal} 
         continue;
       }
       seen.add(repo.name.toLowerCase());
-      const {name, description, language, stargazers_count, forks_count, updated_at, archived, fork} = repo;
-      repos.push({name, description, language, stargazers_count, forks_count, updated_at, archived, fork, private: false});
+      const {name, description, language, stargazers_count, forks_count, updated_at, pushed_at, archived, fork} = repo;
+      repos.push({name, description, language, stargazers_count, forks_count, updated_at, pushed_at, archived, fork, private: false});
     }
     if (part.length < 100) {
       reachedEnd = true;

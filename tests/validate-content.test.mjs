@@ -62,10 +62,12 @@ test('present published drafts, unknown fields and missing current repository id
 
 test('snapshot contract rejects private, duplicate, malformed and hidden extra profile data',async t=>{
   const {siteRoot,write}=await fixture(t);
-  for(const change of [raw=>{raw.repos[0].private=true;},raw=>{raw.repos.push(raw.repos[0]);},raw=>{raw.profile.email='not-public';},raw=>{raw.repos[0].description={secret:'not-public'};},raw=>{raw.fetchedAt='invalid';},raw=>{raw.profile=1;},raw=>{raw.complete=true;raw.profile.public_repos=2;}]){
+  for(const change of [raw=>{raw.repos[0].private=true;},raw=>{raw.repos.push(raw.repos[0]);},raw=>{raw.profile.email='not-public';},raw=>{raw.repos[0].description={secret:'not-public'};},raw=>{raw.fetchedAt='invalid';},raw=>{raw.profile=1;},raw=>{raw.complete=true;raw.profile.public_repos=2;},raw=>{raw.repos[0].pushed_at='invalid';},raw=>{raw.repos[0].pushed_at=1;}]){
     const raw=snapshot();change(raw);await write('data/github.json',raw);
     await rejectsCode(()=>auditContent({siteRoot}),'SNAPSHOT_SCHEMA');
   }
+  const pushed=snapshot();pushed.repos[0].pushed_at='2026-01-02T00:00:00Z';await write('data/github.json',pushed);
+  assert.equal((await auditContent({siteRoot})).contentRecords,0);
   const partial=snapshot();partial.complete=false;partial.profile.public_repos=2;await write('data/github.json',partial);
   assert.equal((await auditContent({siteRoot})).contentRecords,0);
 });

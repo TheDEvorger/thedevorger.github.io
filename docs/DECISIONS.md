@@ -58,3 +58,7 @@ Catalogue filters use allowlisted bounded URL parameters and forty-card pages. S
 # ADR-017: Audit public content before artifact upload
 
 Add a dependency-free, read-only `content:check` gate. Reject ambiguous duplicate JSON keys, unknown public data schemas, private/draft paths, symlinks/hardlinks, missing/unreferenced personal assets and credential patterns. Validate actual bytes for supported media and obvious active SVG/PDF features, without claiming malware detection or full media-parser safety. Optional external approved candidates are validated without copying/publishing or printing values/paths. Explicit reviewed demo origins remain required; source data cannot approve its own origin. Run the audit in CI and against generated Pages content before upload. Local performance observers collect scoped timings rather than imply an unavailable Lighthouse score.
+
+# ADR-018: Rank featured projects by latest code push
+
+Featured candidates keep the description-first rule, then order by the latest public code push (`pushed_at`) and name. Stars were removed from ordering: single-digit counts made an older project outrank recently developed work. `updated_at` is only a fallback for older snapshots, because metadata changes move it while code pushes may not. `pushed_at` joins the allowlisted public snapshot fields; no other repository data is retained.

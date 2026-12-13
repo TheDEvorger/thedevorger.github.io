@@ -49,7 +49,7 @@ test('published snapshot contains only public catalogue fields and no raw person
   assert.ok(['snapshot','live'].includes(raw.kind));
   assert.ok(Object.keys(raw).every(key=>['kind','fetchedAt','complete','profile','repos'].includes(key)));
   assert.ok(Object.keys(raw.profile).every(key=>['public_repos','followers'].includes(key)));
-  const allowed = ['name','description','language','stargazers_count','forks_count','updated_at','archived','fork','private'];
+  const allowed = ['name','description','language','stargazers_count','forks_count','updated_at','pushed_at','archived','fork','private'];
   for (const repository of raw.repos) {
     assert.equal(repository.private,false);
     assert.ok(Object.keys(repository).every(key=>allowed.includes(key)),`Unexpected snapshot field in ${repository.name}`);

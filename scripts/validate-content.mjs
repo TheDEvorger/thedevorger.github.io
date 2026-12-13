@@ -9,7 +9,7 @@ const MiB = 1024 * 1024;
 const SECRET = /(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{40,}|-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----)/;
 const PRIVATE_PATH = /(?:^|[\/.\-_])(?:drafts?|private|confidential|secrets?|fixtures?|tests?|backups?|scratch|temp|tmp)(?:$|[\/.\-_])/i;
 const SNAPSHOT_FIELDS = ['profile','repos','fetchedAt','complete','kind'];
-const REPO_FIELDS = ['name','description','language','stargazers_count','forks_count','updated_at','archived','fork','private'];
+const REPO_FIELDS = ['name','description','language','stargazers_count','forks_count','updated_at','pushed_at','archived','fork','private'];
 const inside = (root, path) => path === root || path.startsWith(root + sep);
 const key = value => process.platform === 'win32' ? value.toLowerCase() : value;
 const fail = code => { const error = new Error(`Content audit failed [${code}]`); error.code = code; throw error; };
@@ -184,6 +184,7 @@ function validSnapshot(raw) {
       (repo.description === null || typeof repo.description === 'string' && repo.description.length <= 4096) &&
       (repo.language === null || typeof repo.language === 'string' && repo.language.length <= 256) &&
       count(repo.stargazers_count) && count(repo.forks_count) && (repo.updated_at === null || date(repo.updated_at) || typeof repo.updated_at === 'string' && Number.isFinite(Date.parse(repo.updated_at))) &&
+      (repo.pushed_at === undefined || repo.pushed_at === null || typeof repo.pushed_at === 'string' && Number.isFinite(Date.parse(repo.pushed_at))) &&
       typeof repo.archived === 'boolean' && typeof repo.fork === 'boolean');
 }
 

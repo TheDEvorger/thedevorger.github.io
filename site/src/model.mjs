@@ -20,6 +20,7 @@ export function normalize(repo) {
     stars: count(repo.stargazers_count),
     forks: count(repo.forks_count),
     updated: date(repo.updated_at),
+    pushed: date(repo.pushed_at),
     archived: repo.archived === true,
     fork: repo.fork === true,
     url: `https://github.com/${OWNER}/${encodeURIComponent(repo.name)}`
