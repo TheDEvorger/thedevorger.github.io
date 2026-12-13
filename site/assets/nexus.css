@@ -211,3 +211,8 @@ html[data-theme=parchment] .moon{-webkit-mask:radial-gradient(closest-side,#000 
 @media(prefers-reduced-transparency:reduce){:root,html[data-theme=parchment]{--glass:var(--panel);--glass-strong:var(--panel);--header:var(--bg)}.top,.contact-card{-webkit-backdrop-filter:none;backdrop-filter:none}body::after{display:none}}
 @media(forced-colors:active){body::before,body::after,.hero-art::before,.orbit,.contact-horizon{display:none}}
 @media print{body::before,body::after,.contact-horizon,.orrery{display:none!important}.contact,.contact-card{background:none;border:0;box-shadow:none;padding:0}}
+
+/* Wide fallback fonts (Linux runners have no Georgia/Segoe UI) must not let a long word widen a grid track. */
+.about>*,.disciplines>*,.repo-grid>*{min-width:0}
+.section h2,.about blockquote p,.contact-card h2{overflow-wrap:break-word}
+@media(max-width:580px){.about{grid-template-columns:minmax(0,1fr)}}

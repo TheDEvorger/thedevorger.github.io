@@ -973,6 +973,8 @@ try {
   console.log(`Browser smoke: ${checks.length} scenarios passed; 0 browser exceptions; 0 JavaScript console errors. Browser: ${executable}`);
 } catch (error) {
   console.error(`Browser smoke FAILED: ${error.stack ?? error}`);
+  // On GitHub Actions, surface the reason as a public check annotation so it is readable without log access.
+  if (process.env.GITHUB_ACTIONS === 'true') console.log(`::error title=Browser smoke::${String(error.message ?? error).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A').slice(0, 900)}`);
   if (exceptions.length) console.error('Browser exceptions:', exceptions);
   if (cdp) {
     try { console.error('Browser state:', await evaluate("({url:location.href,status:document.getElementById('project-status')?.textContent,source:document.getElementById('sync-status')?.textContent,activity:document.getElementById('activity-status')?.textContent,paletteOpen:document.getElementById('command-dialog')?.open,active:document.activeElement?.id})")); } catch {}

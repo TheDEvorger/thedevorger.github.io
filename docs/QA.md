@@ -160,3 +160,5 @@ Viewport screenshots (1440×900 both themes, 390×844 obsidian) were inspected f
 ### Browser gate under runner-like load · 2026-12-13
 
 `NEXUS_CPU_THROTTLE=4|6 npm run browser:check` emulates slower CPUs through CDP. Before the fixes: 6× failed with a 23 px overflow at 768px (rotated orbit boxes), then with `CDP timeout`; 4× failed with `CDP timeout: Input.dispatchKeyEvent`; disabling all animation made 4× and 6× pass, isolating the cost to continuous animation. After the fixes a navigation race surfaced (`null.classList` while the next document was loading) and was fixed. Final: 79/79 scenarios at 1×, 4× and 6× with zero browser exceptions and zero console errors; 134/134 Node tests; content audit passed.
+
+With all fonts forced to Verdana (a wide proxy for Linux fallbacks) the gate failed at 320px German: About's single grid track grew to fit "Ingenieurdisziplin." in the quote. After `minmax(0,1fr)` and word breaking, 79/79 passed with wide fonts too. Hosted runs of 6e5cb73 still failed, so this is a candidate, not a confirmed cause.
