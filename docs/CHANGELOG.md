@@ -12,3 +12,9 @@
 No framework/dependency migration, new personal claims, canonical art, service worker, commit, push or deployment.
 
 Additional local refinement: three source-pinned multilingual project briefs, documented technology nodes, shareable filters/project links with history and clipboard fallback, forty-card bounded archive and isolated rendering. Added read-only content/media/provenance gate in CI/Pages and scoped browser initial-load timing collection. Final refinement evidence is recorded separately in QA.md.
+
+# Atmosphere · 2026-12-13
+
+- Featured projects rank by latest public code push (`pushed_at`) instead of stars; `pushed_at` joins the allowlisted snapshot fields.
+- Owner-supplied moon and horizon art: hero orrery, blurred fixed atmosphere with starfield, glass surfaces, gold-gradient actions and a Connection panorama. Metadata-free WebP, 186 KB total, panorama lazy.
+- Content gate refuses text/EXIF/XMP/C2PA metadata in every raster asset and JPEG APP1/APP11/COM segments.

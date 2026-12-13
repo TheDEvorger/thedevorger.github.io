@@ -21,7 +21,7 @@ const largeRepos=Array.from({length:95},(_,index)=>({name:`Nexus-Large-${String(
 const largeSnapshot={...snapshot,profile:{...snapshot.profile,public_repos:largeRepos.length},repos:largeRepos};
 const hostileReadme = '# Hostile README fixture\n\nTürkçe · Deutsch · English\n\n<script>window.__nexusHostile=true</script>\n<img src=x onerror="window.__nexusHostile=true">\n\n[Unsafe](javascript:alert(1))\n\n[Guide](docs/guide.md)\n\n```html\n<iframe src="javascript:alert(1)"></iframe>\n```\n';
 const siteRoot = fileURLToPath(new URL('../site/', import.meta.url));
-const mime = {'.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8'};
+const mime = {'.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8'};
 let serveFixture = true;
 let useLargeFixture = false;
 let forceStaleSnapshot = false;

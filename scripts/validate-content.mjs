@@ -119,7 +119,7 @@ async function inventory(siteRoot) {
   return files;
 }
 
-function png(bytes, glyph) {
+function png(bytes) {
   if (bytes.length < 45 || !bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) fail('ASSET_SIGNATURE');
   let cursor = 8, count = 0, hasData = false, ended = false;
   while (cursor + 12 <= bytes.length) {
@@ -131,14 +131,15 @@ function png(bytes, glyph) {
       const width = bytes.readUInt32BE(cursor + 8), height = bytes.readUInt32BE(cursor + 12);
       if (!width || !height || width > 8192 || height > 8192) fail('ASSET_DIMENSIONS');
     }
-    if (glyph && ['tEXt','zTXt','iTXt','eXIf'].includes(type)) fail('ASSET_PRIVATE_METADATA');
+    // Text, EXIF and C2PA content-credential chunks can carry authors, devices, prompts or accounts.
+    if (['tEXt','zTXt','iTXt','eXIf','caBX'].includes(type)) fail('ASSET_PRIVATE_METADATA');
     if (type === 'IDAT') hasData = true;
     cursor += length + 12;
     if (type === 'IEND') { if (length || cursor !== bytes.length) fail('ASSET_STRUCTURE'); ended = true; break; }
   }
   if (!ended || !hasData) fail('ASSET_STRUCTURE');
 }
-function webp(bytes, glyph) {
+function webp(bytes) {
   if (bytes.length < 20 || bytes.toString('ascii',0,4) !== 'RIFF' || bytes.toString('ascii',8,12) !== 'WEBP' || bytes.readUInt32LE(4) + 8 !== bytes.length) fail('ASSET_SIGNATURE');
   let cursor = 12, count = 0, hasImage = false;
   while (cursor + 8 <= bytes.length) {
@@ -146,20 +147,36 @@ function webp(bytes, glyph) {
     const type = bytes.toString('ascii',cursor,cursor+4), length = bytes.readUInt32LE(cursor+4);
     if (cursor + length + 8 + (length % 2) > bytes.length) fail('ASSET_STRUCTURE');
     if (['VP8 ','VP8L','ANMF'].includes(type) && length > 0) hasImage = true;
-    if (glyph && ['EXIF','XMP '].includes(type)) fail('ASSET_PRIVATE_METADATA');
+    if (['EXIF','XMP ','C2PA'].includes(type)) fail('ASSET_PRIVATE_METADATA');
     cursor += length + 8 + (length % 2);
   }
   if (cursor !== bytes.length || !hasImage) fail('ASSET_STRUCTURE');
 }
+// Header segments before the scan: APP1 (EXIF/XMP), APP11 (JUMBF/C2PA) and COM are refused.
+function jpeg(bytes) {
+  let cursor = 2, count = 0;
+  while (cursor + 4 <= bytes.length) {
+    if (++count > 4096 || bytes[cursor] !== 0xff) fail('ASSET_STRUCTURE');
+    const marker = bytes[cursor + 1];
+    if (marker === 0xda) return;
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { cursor += 2; continue; }
+    const length = bytes.readUInt16BE(cursor + 2);
+    if (length < 2 || cursor + 2 + length > bytes.length) fail('ASSET_STRUCTURE');
+    if ([0xe1, 0xeb, 0xfe].includes(marker)) fail('ASSET_PRIVATE_METADATA');
+    cursor += 2 + length;
+  }
+  fail('ASSET_STRUCTURE');
+}
 function media(bytes, path) {
-  const extension = extname(path), glyph = path.startsWith('assets/glyphs/');
-  if (extension === '.png') png(bytes, glyph);
-  else if (extension === '.webp') webp(bytes, glyph);
+  const extension = extname(path);
+  if (extension === '.png') png(bytes);
+  else if (extension === '.webp') webp(bytes);
   else if (extension === '.pdf') {
     if (!/^%PDF-(?:1\.[0-7]|2\.0)(?:\r?\n|\r)/.test(bytes.toString('ascii',0,12)) || !/%%EOF\s*$/.test(bytes.subarray(-1024).toString('latin1'))) fail('ASSET_SIGNATURE');
     if (/\/(?:JavaScript|JS|Launch|OpenAction|AA|RichMedia|EmbeddedFile)\b/.test(bytes.toString('latin1'))) fail('PDF_ACTIVE_CONTENT');
   } else if (extension === '.jpg' || extension === '.jpeg') {
     if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes.at(-2) !== 0xff || bytes.at(-1) !== 0xd9) fail('ASSET_SIGNATURE');
+    jpeg(bytes);
   } else if (extension === '.svg') {
     let text; try { text = new TextDecoder('utf-8',{fatal:true}).decode(bytes); } catch { fail('ASSET_SIGNATURE'); }
     if (!/^\s*<svg(?:\s|>)/u.test(text) || !/<\/svg>\s*$/u.test(text) || /<!DOCTYPE|<!ENTITY|<script\b|<foreignObject\b|\bon\w+\s*=|(?:href|src)\s*=\s*["']\s*(?!#)[^"']|@import|url\(\s*["']?\s*(?!#)/iu.test(text)) fail('SVG_ACTIVE_OR_EXTERNAL');

@@ -36,3 +36,7 @@ Static catalogue is generated with context-appropriate escaping from the validat
 Nexus 2.0 has not been pushed or deployed. Historical remote security settings were not modified or re-verified as a new release.
 
 Refinement: project names from URLs must resolve in the current validated catalogue before requests. Filter enums/text lengths are bounded; shared links copy only owned filter/project parameters, dropping unrelated tokens/tracking fragments. Clipboard writes are explicit, with safe manual fallback. Technical briefs validate immutable owner/repository/commit source URLs and locale/provenance fields; they cannot supply API destinations or personal contribution claims. One bounded same-origin data document replaces any remote startup fan-out. A read-only content gate now checks the final tree before upload, including strict JSON, approved schemas, referenced media, path/link bounds and credential patterns. It rejects obvious active media features; it is not a full PDF/SVG security certification. No new persistent storage, dependency, token or publication permission.
+
+## Raster metadata · 2026-12-13
+
+Owner-supplied images are re-encoded from pixels before publication; the originals (one with a C2PA content-credential chunk) are never copied into `site/`. `content:check` refuses PNG `tEXt`/`zTXt`/`iTXt`/`eXIf`/`caBX`, WebP `EXIF`/`XMP `/`C2PA` and JPEG APP1/APP11/COM in every asset, so a future drop-in image cannot leak authors, devices, locations, prompts or accounts.

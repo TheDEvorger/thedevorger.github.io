@@ -134,6 +134,31 @@ test('glyph PNG metadata is refused before it can expose source text or EXIF',as
   await rejectsCode(()=>auditContent({siteRoot}),'ASSET_PRIVATE_METADATA');
 });
 
+test('every raster asset refuses text, EXIF, XMP and C2PA metadata, not only glyphs',async t=>{
+  const {siteRoot,write}=await fixture(t);
+  const pngChunk=(type,text)=>{const data=Buffer.from(text);const chunk=Buffer.alloc(data.length+12);chunk.writeUInt32BE(data.length);chunk.write(type,4);data.copy(chunk,8);return chunk;};
+  for(const type of ['tEXt','caBX']){
+    await write('assets/decor.png',Buffer.concat([PNG.subarray(0,-12),pngChunk(type,'Author\0private fixture'),PNG.subarray(-12)]));
+    await rejectsCode(()=>auditContent({siteRoot}),'ASSET_PRIVATE_METADATA');
+  }
+  await write('assets/decor.png',PNG);
+  const riffChunk=(type,data)=>{const chunk=Buffer.alloc(8+data.length+(data.length%2));chunk.write(type,0,'ascii');chunk.writeUInt32LE(data.length,4);data.copy(chunk,8);return chunk;};
+  const webp=chunks=>{const body=Buffer.concat([Buffer.from('WEBP'),...chunks]);const head=Buffer.alloc(8);head.write('RIFF');head.writeUInt32LE(body.length,4);return Buffer.concat([head,body]);};
+  const image=riffChunk('VP8L',Buffer.from([0x2f,0,0,0,0]));
+  for(const type of ['EXIF','XMP ','C2PA']){
+    await write('assets/decor.webp',webp([image,riffChunk(type,Buffer.from('private fixture'))]));
+    await rejectsCode(()=>auditContent({siteRoot}),'ASSET_PRIVATE_METADATA');
+  }
+  await write('assets/decor.webp',webp([image]));
+  const jpeg=segment=>Buffer.from([0xff,0xd8,...segment,0xff,0xda,0,2,0,0xff,0xd9]);
+  for(const marker of [0xe1,0xeb,0xfe]){
+    await write('assets/decor.jpg',jpeg([0xff,marker,0,8,...Buffer.from('Exif\0\0')]));
+    await rejectsCode(()=>auditContent({siteRoot}),'ASSET_PRIVATE_METADATA');
+  }
+  await write('assets/decor.jpg',jpeg([0xff,0xdb,0,3,0]));
+  assert.equal((await auditContent({siteRoot})).contentRecords,0);
+});
+
 test('SVG assets cannot contain active elements, events or external resource references',async t=>{
   const {siteRoot,write}=await fixture(t);
   for(const text of ['<svg><script>fixture</script></svg>','<svg onload="fixture()"></svg>','<svg><image href="https://example.test/beacon"/></svg>']){

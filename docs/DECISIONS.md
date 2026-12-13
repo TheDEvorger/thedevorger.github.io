@@ -62,3 +62,9 @@ Add a dependency-free, read-only `content:check` gate. Reject ambiguous duplicat
 # ADR-018: Rank featured projects by latest code push
 
 Featured candidates keep the description-first rule, then order by the latest public code push (`pushed_at`) and name. Stars were removed from ordering: single-digit counts made an older project outrank recently developed work. `updated_at` is only a fallback for older snapshots, because metadata changes move it while code pushes may not. `pushed_at` joins the allowlisted public snapshot fields; no other repository data is retained.
+
+# ADR-019: Owner-supplied atmosphere art and metadata-free raster assets
+
+On 2026-12-13 the owner supplied two images (a blue moon and a planetary horizon) and asked for a richer, more ornamental site. They are used as decoration only: a moon inside the existing astrolabe in the hero, a pre-blurred fixed atmosphere behind every page and a horizon panorama behind a glass card in Connection. Images are decoded and re-encoded through headless Chrome into WebP, which drops every source chunk; one original carried a 21 KB C2PA `caBX` content-credential record. Text contrast is guaranteed by a theme veil computed against the measured brightest/darkest pixels, not by the picture. The hero art stays hidden below 580px so decoration never displaces the mobile introduction; the panorama is lazy and the atmosphere is 3.7 KB.
+
+The content gate now refuses text, EXIF, XMP and C2PA metadata in every PNG/WebP asset (previously glyphs only) and refuses APP1/APP11/COM segments in JPEG headers.

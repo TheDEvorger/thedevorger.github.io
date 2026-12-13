@@ -30,3 +30,9 @@ Approved-content mounts remain hidden until records exist. Timeline has chronolo
 Automated viewport/contrast/focus evidence and limits are recorded in QA.md. Viewport/DPR emulation and 200% text resizing are scoped reflow checks, not proof of every browser's zoom or full WCAG conformance.
 
 The refinement adds visible origin/archive filter labels, a clear action, shown/total count and keyboard-accessible load-more in forty-card pages. Shared URLs have explicit copy controls and a named read-only manual fallback. Project dialogs restore opener focus after history traversal completes. Source-backed briefs reuse muted text, existing surfaces and underlined pinned documentation links; technology nodes distinguish API-language labels from documentation evidence. Search and theme changes preserve unrelated DOM/disclosure state.
+
+## Atmosphere · 2026-12-13
+
+Owner direction replaces the earlier "no ornamental overload" restraint with a richer, still legible atmosphere. Layers, back to front: `atmosphere.webp` (pre-blurred horizon) under theme auras and a `--veil` (obsidian rgba(10,13,20,.78), parchment rgba(244,239,229,.9) plus sepia .3), a margin-weighted twinkling starfield (obsidian only, hidden below 580px), then content. Cards, telemetry and roadmap use `--glass` with an explicit background colour, a sheen gradient and a gold/blue top hairline; hover lifts 3px. The header is frosted glass. The hero orrery places the moon inside the astrolabe's inner ring with two orbiting light points and a breathing halo. Connection frames the horizon panorama behind a `--glass-strong` card. Primary buttons use a gold gradient with a hover sheen.
+
+All motion (twinkle, orbit, float, drift, sheen) stops under reduced motion; reduced transparency makes glass opaque and removes stars; forced colours remove decorative layers; print hides them.

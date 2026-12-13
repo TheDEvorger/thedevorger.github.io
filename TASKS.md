@@ -1,5 +1,10 @@
 ﻿# Delivery board
 
+## Owner requests · 2026-12-13
+
+- [x] NX2-170 P1 Featured projects rank by latest public code push, not stars; `pushed_at` allowlisted in snapshot and content gate (ADR-018). Committed e3003ac and pushed; CI passed, Pages deploy failed in its pre-publication browser step (cause unconfirmed, logs need authentication), so production still serves 1c6e41d.
+- [x] NX2-180 P1 Owner-supplied moon/horizon art as hero orrery, blurred atmosphere, glass surfaces and Connection panorama; metadata-free WebP and every-asset metadata gate (ADR-019). 134/134 Node, content audit, 79/79 Chrome; worst-case image contrast in QA.md. Mobile hero art stays hidden.
+
 ## Nexus 2.0 · 2026-12-06 (local development; no publication permission)
 
 Additional refinement slice (same local working tree; previous changes preserved):
