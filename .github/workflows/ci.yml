@@ -15,6 +15,7 @@ jobs:
           node-version: '22'
           package-manager-cache: false
       - run: npm test
+      - run: npm run content:check
       - name: Verify installed Chrome
         run: google-chrome --version
       - name: Browser checks (mobile, desktop, themes, locales, keyboard)

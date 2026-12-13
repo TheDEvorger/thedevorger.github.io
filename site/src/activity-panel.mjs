@@ -5,11 +5,13 @@ export function activityPanel({translate:t, locale, repositories}) {
   let phase = 'idle';
   let data = null;
   let controller = null;
+  let request=0,failure=null;
 
   function render() {
-    $('activity-load').disabled = phase === 'loading' || !repositories();
+    $('activity-load').disabled = phase === 'loading' || !repositories() || failure?.retryAt>Date.now();
     $('activity-load').textContent = t(phase === 'error' ? 'retry' : data ? 'activityRefresh' : 'activityLoad');
     $('activity-status').textContent = [t(!repositories() ? 'activityNeedsCatalogue' : 'activity_' + phase), data ? new Date(data.fetchedAt).toLocaleString(locale()) : ''].filter(Boolean).join(' · ');
+    if(failure?.rateLimited)$('activity-status').textContent+=' · '+t('catalogueRateLimited')+(failure.retryAt?' · '+t('catalogueRetryAt')+': '+new Date(failure.retryAt).toLocaleString(locale()):'');
     $('activity-content').hidden = phase !== 'ready';
     if (!data || phase !== 'ready') return;
     $('activity-count').textContent = `${t('activityEvents')}: ${data.events.length.toLocaleString(locale())}`;
@@ -33,11 +35,12 @@ export function activityPanel({translate:t, locale, repositories}) {
   }
   $('activity-load').addEventListener('click', async () => {
     const allowedRepos = repositories();
-    if (!allowedRepos) return;
+    if (!allowedRepos || phase==='loading' || failure?.retryAt>Date.now()) return;
     controller?.abort(); controller = new AbortController();
-    phase = 'loading'; render();
-    try { data = await fetchPublicActivity({allowedRepos:allowedRepos.map(repo => repo.name), signal:controller.signal}); phase = 'ready'; }
-    catch { data = null; phase = 'error'; }
+    const ticket=++request;
+    phase = 'loading';failure=null; render();
+    try {const result=await fetchPublicActivity({allowedRepos:allowedRepos.map(repo => repo.name), signal:controller.signal});if(ticket!==request)return;data=result; phase = 'ready'; }
+    catch(error) {if(ticket!==request)return; data = null; phase = 'error';failure=error;if(error.retryAt>Date.now())setTimeout(()=>{if(ticket===request)render();},Math.min(error.retryAt-Date.now()+50,2147483647)); }
     render();
   });
   return {render};

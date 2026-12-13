@@ -1,5 +1,30 @@
 ﻿# Delivery board
 
+## Nexus 2.0 · 2026-12-06 (local development; no publication permission)
+
+Additional refinement slice (same local working tree; previous changes preserved):
+
+- [x] NX2-130 P1 Public-source technical briefs for Core/Vector/WorldBuilder in EN/TR/DE; immutable README commit sources, current-catalogue validation and sourced atlas technologies. No personal contribution narrative. Depends: NX2-020/030.
+- [x] NX2-140 P1 Shareable catalogue/project URLs, origin/archive filters, clear action, clipboard fallback and Back/Forward lifecycle; forty-card initial rendering and isolated search/theme updates. Depends: NX2-010/020/070.
+- [x] NX2-150 P0 Read-only content/artifact gate before publication: duplicate JSON keys, approved schemas, provenance, local assets, links, private paths and obvious active media; CI/Pages gates preserve permissions. Depends: NX2-040/050/080 infrastructure.
+- [x] NX2-160 P1 Final refinement: 132/132 Node and 79/79 Chrome, zero JS errors; 108 captures, scoped 360/1280px FCP/LCP/CLS and zero external startup requests. Mobile initial CLS 0.0034 after menu fix; docs/QA.md records conditions/limits. Baseline was 105/75. No Lighthouse score inferred.
+
+- [x] NX2-001 P0 Baseline/source audit. Node 22.23.5: 62/62 Node, 20/20 Chrome before changes; docs/NEXUS_2_PLAN.md. Dependencies: none.
+- [x] NX2-010 P0 Compact hero, six destinations, keyboard mobile menu and direct project evidence. Depends: NX2-001.
+- [x] NX2-020 P0 Explicit automatic metadata ranking, current public identities, shared cards and verified README/details; no invented case studies. Depends: NX2-010. Owner-curated narratives/assets remain optional input.
+- [x] NX2-030 P1 Accessible evidence relationships, three disciplines, public language/project links and independent objective distribution. Depends: NX2-020.
+- [ ] NX2-040 P1 **Partial / owner input:** approved multilingual timeline/CV/PDF contracts, renderer and print infrastructure implemented/tested; career/CV records missing. Existing About/links preserved. Depends: NX2-020.
+- [ ] NX2-050 P1 **Partial / owner input:** article/experiment schema, indexed locale fallback, safe Markdown and isolated on-demand demos implemented/tested; approved article/demo content missing. Depends: NX2-040 infrastructure.
+- [x] NX2-060 P1 Central on-demand multi-repository Forge, search, metadata/digest, serial bounded requests, refresh/cancel and rate-limit recovery. Depends: NX2-001.
+- [x] NX2-070 P0 Static catalogue, stale/partial/source status, bounded requests, refresh/cancel and Retry-After; previous snapshot preserved. Depends: NX2-001.
+- [ ] NX2-080 P2 **Partial / assets blocked:** existing design principles presented; validated canonical registry/gallery ready. Original 240 glyph files/rules absent (NEX-206). Depends: NX2-050 infrastructure.
+- [x] NX2-090 P1 Seven capability milestones linked to task board; content/assets missing states, no invented dates. Depends: NX2-020/NX2-060.
+- [x] NX2-100 P0 SEO/404/security/accessibility/budget gate complete: 105/105 Node, 75/75 Chrome, 320–1440px × EN/TR/DE × two themes; 107 captures, contrast minima in docs/QA.md. Real toolbar zoom, screen readers and Lighthouse remain unmeasured. Depends: implemented slices.
+- [x] NX2-110 P2 Visible local command palette, Ctrl/Cmd+K, search, arrows/Enter/Tab/Escape and focus restoration. Depends: NX2-010/NX2-020/NX2-060.
+- [ ] NX2-120 P2 **Deferred:** no service worker/manifest; stale-sensitive API data already has a static snapshot. Cache lifecycle/update validation requires a separate justified slice. See ADR-015.
+
+Unchecked content tasks remain unchecked: infrastructure is not publication of owner content. Final scoped evidence is recorded in docs/QA.md. No current P0 technical blocker; only approved content/assets and the explicitly deferred PWA remain. Git branch main; no commit/push/deploy. Three specialist agents were actually launched (GitHub/Forge, approved content/localization, QA/security); coordinator integrated UX/frontend/docs.
+
 ## P0
 - [x] NEX-001 Responsive shell, temporary sigil, two themes.
 - [x] NEX-002 EN/TR/DE and persistent settings.

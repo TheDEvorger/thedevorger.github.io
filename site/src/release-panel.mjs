@@ -7,6 +7,7 @@ export function releasePanel({translate:t, locale}) {
   let phase = 'idle';
   let controller = null;
   let request = 0;
+  let failure=null;
   const cache = new Map();
   const node = (tag, text) => { const item = document.createElement(tag); if (text !== undefined) item.textContent = text; return item; };
   const link = (label, url) => { const item = node('a', label); item.href = url; item.target = '_blank'; item.rel = 'noopener noreferrer'; return item; };
@@ -15,7 +16,9 @@ export function releasePanel({translate:t, locale}) {
     const query = $('release-search').value.trim().toLowerCase();
     const releases = (data?.releases || []).filter(release => `${release.name} ${release.tag} ${release.assets.map(asset => asset.name).join(' ')}`.toLowerCase().includes(query));
     $('release-status').textContent = [t('release_' + phase), data ? new Date(data.fetchedAt).toLocaleString(locale()) : '', data && !data.complete ? t('releasePartial') : ''].filter(Boolean).join(' · ');
+    if(failure?.rateLimited)$('release-status').textContent+=' · '+t('catalogueRateLimited')+(failure.retryAt?' · '+t('catalogueRetryAt')+': '+new Date(failure.retryAt).toLocaleString(locale()):'');
     $('release-retry').hidden = phase !== 'error' && phase !== 'ready';
+    $('release-retry').disabled=Boolean(failure?.retryAt>Date.now());
     $('release-search').hidden = phase !== 'ready';
     $('release-search-label').hidden = phase !== 'ready';
     $('release-search').placeholder = t('searchReleases');
@@ -39,17 +42,17 @@ export function releasePanel({translate:t, locale}) {
   }
 
   async function load(force = false) {
-    if (!selected) return;
+    if (!selected || failure?.retryAt>Date.now()) return;
     controller?.abort(); controller = new AbortController();
     const ticket = ++request;
     const name = selected.name;
-    phase = 'loading'; data = null; render();
+    phase = 'loading'; data = null; failure=null; render();
     try {
       const result = !force && cache.has(name) ? cache.get(name) : await fetchProjectReleases(name, {signal:controller.signal});
       if (ticket !== request) return;
       cache.set(name, result); if (cache.size > 4) cache.delete(cache.keys().next().value);
       data = result; phase = 'ready';
-    } catch { if (ticket !== request) return; phase = 'error'; }
+    } catch(error) { if (ticket !== request) return; phase = 'error';failure=error;if(error.retryAt>Date.now())setTimeout(()=>{if(ticket===request)render();},Math.min(error.retryAt-Date.now()+50,2147483647)); }
     render();
   }
 
@@ -58,7 +61,7 @@ export function releasePanel({translate:t, locale}) {
   $('release-search').addEventListener('input', render);
   return {
     select(repo) {
-      request++; controller?.abort(); selected = repo; data = null; phase = 'idle';
+      request++; controller?.abort(); selected = repo; data = null; phase = 'idle';failure=null;
       $('release-catalogue').open = false; $('release-search').value = ''; render();
     },
     render

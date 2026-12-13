@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {fetchGithub, loadSnapshot} from '../site/src/github.mjs';
 
 const repository = name => ({name, private: false, owner: {login: 'TheDEvorger'}, stargazers_count: 1});
-const response = data => ({ok: true, json: async () => data});
+const response = data => new Response(JSON.stringify(data));
 
 test('public API pagination, filter, safe snapshot fields and partial disclosure', async t => {
   const calls = [];
@@ -100,7 +100,7 @@ test('malformed profile, repository page and JSON responses reject', async t => 
   await assert.rejects(fetchGithub(), /Invalid repository response/);
   repos = Array.from({length: 101}, (_, index) => repository('Repo' + index));
   await assert.rejects(fetchGithub(), /Invalid repository response/);
-  t.mock.method(globalThis, 'fetch', async () => ({ok: true, json: async () => { throw new SyntaxError('Invalid JSON'); }}));
+  t.mock.method(globalThis, 'fetch', async () => new Response('{invalid json'));
   await assert.rejects(fetchGithub(), /Invalid JSON/);
 });
 
@@ -123,4 +123,27 @@ test('snapshot loader rejects network/format errors and normalizes valid data', 
   await assert.rejects(loadSnapshot(), /Invalid snapshot/);
   t.mock.method(globalThis, 'fetch', async () => response({kind: 'snapshot', repos: [], complete: true, profile: {public_repos: 0}}));
   assert.equal((await loadSnapshot()).complete, true);
+});
+
+test('catalogue and snapshot stream budgets, cancellation and a shared deadline are enforced', async t => {
+  const signals = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    signals.push(options.signal);
+    return response(url.includes('/repos?') ? [] : {public_repos: 0});
+  });
+  await fetchGithub();
+  assert.equal(signals[0], signals[1]);
+  t.mock.method(globalThis, 'fetch', async () => new Response('{}', {headers: {'content-length': String(5 * 1024 * 1024)}}));
+  await assert.rejects(fetchGithub(), /size limit/);
+  await assert.rejects(loadSnapshot(), /size limit/);
+  const controller = new AbortController(); controller.abort();
+  const options = {signal: controller.signal, fetchImpl: () => assert.fail('Canceled request continued')};
+  await assert.rejects(fetchGithub(undefined, options), {name: 'AbortError'});
+  await assert.rejects(loadSnapshot(options), {name: 'AbortError'});
+});
+
+test('catalogue rate limits retain Retry-After metadata for a controlled user retry', async t => {
+  t.mock.method(globalThis, 'fetch', async () => new Response('', {status: 429, headers: {'retry-after': '120'}}));
+  const start = Date.now();
+  await assert.rejects(fetchGithub(), error => error.status === 429 && error.rateLimited === true && error.retryAt >= start + 120000);
 });

@@ -1,9 +1,11 @@
 // Curated from the existing owner-provided TASKS.md; no delivery dates inferred.
 export const roadmap = Object.freeze([
   {id:'archive', task:'NEX-101', status:'available'},
+  {id:'features', task:'NX2-020', status:'available'},
+  {id:'forge', task:'NX2-060', status:'available'},
   {id:'cv', task:'NEX-104', status:'content'},
-  {id:'chronicles', task:'NEX-201', status:'planned'},
-  {id:'playground', task:'NEX-202', status:'planned'},
+  {id:'chronicles', task:'NEX-201', status:'content'},
+  {id:'playground', task:'NEX-202', status:'content'},
   {id:'glyphs', task:'NEX-206', status:'assets'}
 ]);
 

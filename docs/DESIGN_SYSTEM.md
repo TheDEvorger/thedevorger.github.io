@@ -18,3 +18,15 @@ All user-facing labels, assistive labels, loading/errors and recovery controls h
 The activity observatory uses semantic definition lists and a chronological list, with translated category names and observed dates. Empty/error states never imply zero private contributions. No heatmap suggests activity outside the fetched public window.
 
 Roadmap cards are noninteractive list items with explicit translated status text. They distinguish available features from planned/content-dependent milestones and contain no promised delivery dates or decorative buttons.
+
+## Nexus 2.0
+
+Keep existing colors/type and provisional art. Add semantic aliases for raised surface, focus, status, spacing/radius/motion. Desktop header has six anchors on a separate row; below 850px a labeled expanded-state menu uses Enter/Escape and focus return. No-JavaScript navigation remains visible. The hero artwork has reserved dimensions and is hidden on small screens to prioritize identity/CTA. Hero/section spacing is reduced without changing approved identity claims.
+
+Featured/archive use the same card renderer. Three evidence branches use native disclosures, project buttons and explicit language-filter actions; empty evidence is disclosed, not visualized as skill. Forge uses visible form labels and textual progress/partial/error/cooldown. Palette uses a native dialog, visible trigger, bounded command buttons and explicit one-Escape close even inside a search input.
+
+Approved-content mounts remain hidden until records exist. Timeline has chronological list markup, CV has print-only scope, articles hydrate on disclosure, canonical images reserve dimensions/lazy-load and demo iframes are created on request. Long labels/checksums wrap; reduced motion suppresses transitions/animation. Standalone noindex 404 shares tokens/settings and offers real recovery links.
+
+Automated viewport/contrast/focus evidence and limits are recorded in QA.md. Viewport/DPR emulation and 200% text resizing are scoped reflow checks, not proof of every browser's zoom or full WCAG conformance.
+
+The refinement adds visible origin/archive filter labels, a clear action, shown/total count and keyboard-accessible load-more in forty-card pages. Shared URLs have explicit copy controls and a named read-only manual fallback. Project dialogs restore opener focus after history traversal completes. Source-backed briefs reuse muted text, existing surfaces and underlined pinned documentation links; technology nodes distinguish API-language labels from documentation evidence. Search and theme changes preserve unrelated DOM/disclosure state.

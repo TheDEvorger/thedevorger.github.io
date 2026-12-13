@@ -39,3 +39,26 @@ The independent CDP browser runner has no package dependencies, uses an isolated
 ## Curated roadmap (NEX-203)
 
 `roadmap.mjs` keeps five product milestones derived from the supplied TASKS plan. It renders translated available/content-needed/planned/assets-needed states without dates or action buttons. Unit tests compare available/unfinished status against the independent task board so later completion requires updating the public roadmap. The product shows capability-level milestones rather than internal repository/permission tasks. Missing content/assets are described without creating invented articles or glyphs.
+
+## Nexus 2.0 evolution
+
+The original five milestones are now seven, adding available project evidence and central downloads; Chronicles/Playground explicitly need content. Task-board consistency covers all seven.
+
+- `portfolio.mjs`: shared safe cards, deterministic metadata ranking and evidence branches. Candidates exclude forks, archives, profile/site repos and unknown languages; rank description presence, stars, update time and name. Creative links use description keywords; absent industrial evidence is not invented. Native details/lists give equivalent keyboard/mobile information.
+- `palette.mjs`: native navigation dialog, bounded local section/project/settings search and focus lifecycle. No API search, storage or new routes.
+- `forge.mjs` / `forge-panel.mjs`: catalogue allowlist, serial on-demand discovery, 20-project/500-release/2,000-asset aggregate budgets and 60-second deadline. Reuses verified release adapter, strict publisher digest and manual links. Progress survives cancellation; tickets isolate late results. Bounded memory cache, explicit refresh bypass.
+- `project-api.mjs`: common bounded JSON reader and structured rate-limit errors. A transport-keyed WeakMap holds known retry deadlines; native browser fetch shares them across README/releases/catalogue/events. No automatic retries; operation deadlines remain bounded.
+- `content.mjs` / `content-panel.mjs`: strict editorial contracts, approval-gated immutable bundles, optional mounts, timeline/CV/print, article fallback/index, separate-origin sandbox and raster registry. App supplies an empty validated bundle until approved data arrives. Integration process: CONTENT.md.
+- `nexus-i18n.mjs`: new EN/TR/DE messages merged with existing/feature dictionaries. `not-found.mjs` has a small standalone dictionary so 404 never bootstraps catalogue/API.
+- `static-snapshot.mjs`: validated escaped snapshot HTML and known telemetry counts in managed markers; idempotent atomic replacement. JS hides static content only after a valid catalogue exists. Deploy runs it after sync. No SSR or synthetic records.
+- `404.html`: noindex recovery. `metadata.mjs` stages its canonical base with root/project SEO, preserving assets/Home/Projects from deep missing URLs. `serve.mjs` mirrors styled HTTP 404 locally and keeps tooling/source paths outside the site root.
+
+Runtime ESM stays acyclic; only language/theme persist. No dependencies, accounts, service worker or backend. Historical released artifact had 22 files; current local/staged inventories are separate QA evidence, not a new remote artifact.
+
+## Discovery refinement
+
+`archive-panel.mjs` owns filters and a forty-card visible page, retaining earlier cards on load-more. Catalogue input updates do not rebuild the atlas, featured cards, open project or independent data panels. Theme changes only set the existing CSS theme. `catalogue-state.mjs` bounds and validates URL fields, combines origin/archive/language/text filters and produces links containing only owned state. `project-navigation.mjs` validates a requested project against current data before modal/API access and coordinates direct links, close and Back/Forward. `share-link.mjs` writes only after user action, with a selected read-only fallback when clipboard access is unavailable. No new persistent storage.
+
+`project-evidence.mjs` validates one bounded local `data/project-evidence.json`: three EN/TR/DE technical briefs, immutable commit README sources, observation time and sourced technologies. Compact featured summaries and full project details reuse the same bundle. Missing identities fail closed. The bundle never overwrites statistics or adds personal claims. Atlas technology nodes retain provenance; repository-language proportions remain unchanged.
+
+`scripts/validate-content.mjs` audits current public data, optional approved content and referenced media/files without writes. It runs through `npm run content:check` in CI and after metadata before Pages upload. Diagnostics contain codes/counts only. The existing browser runner also captures scoped initial FCP/LCP/layout-shift/resource timings with explicit localhost/fixture/no-throttling conditions; these are not field measurements or Lighthouse scores.

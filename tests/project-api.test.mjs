@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fetchProjectReadme} from '../site/src/project-api.mjs';
+import {fetchProjectReadme, assertGithubRequestAllowed, observeGithubError} from '../site/src/project-api.mjs';
+import {fetchGithub} from '../site/src/github.mjs';
+import {fetchProjectReleases} from '../site/src/releases.mjs';
+import {fetchPublicActivity} from '../site/src/activity.mjs';
 
 const metadata = {name: 'Example', private: false, owner: {login: 'TheDEvorger'}, default_branch: 'main'};
 const content = '# Ałek’ryŧhæ\n<script>alert(1)</script>\n';
@@ -97,4 +100,43 @@ test('passes caller cancellation combined with bounded timeout', async () => {
     signal.throwIfAborted();
     assert.fail('Canceled request continued');
   }}), {name: 'AbortError'});
+});
+
+test('shared GitHub cooldown survives project reopening and suppresses other API workflows', async () => {
+  let calls = 0;
+  let retryAt;
+  const fetchImpl = async () => { calls++; return new Response('', {status: 429, headers: {'retry-after': '120'}}); };
+  await assert.rejects(fetchProjectReadme('Example', {fetchImpl}), error => {
+    retryAt = error.retryAt; return error.status === 429 && error.rateLimited && !error.cooldown;
+  });
+  for (const request of [
+    () => fetchProjectReadme('Example', {fetchImpl}),
+    () => fetchProjectReadme('Different', {fetchImpl}),
+    () => fetchGithub(undefined, {fetchImpl}),
+    () => fetchProjectReleases('Example', {fetchImpl}),
+    () => fetchPublicActivity({fetchImpl, allowedRepos: ['Example']})
+  ]) {
+    await assert.rejects(request(), error => error.cooldown === true && error.status === 429 && error.retryAt === retryAt);
+  }
+  assert.equal(calls, 1, 'Reopening or switching panels must not bypass Retry-After');
+  const independent = await fetchProjectReadme('Example', {fetchImpl: api([metadata, readme])});
+  assert.equal(independent.text, content, 'Unrelated transport identities remain isolated');
+  assertGithubRequestAllowed(fetchImpl, retryAt);
+  await assert.rejects(fetchProjectReadme('Example', {fetchImpl}), error => error.status === 429 && !error.cooldown);
+  assert.equal(calls, 2, 'The transport is called again after the recorded cooldown expires');
+});
+
+test('shared cooldown cannot be shortened, expires without waiting, and leaves ordinary 403 requests alone', async () => {
+  const fetchImpl = () => {};
+  const now = 1000000;
+  observeGithubError({status: 403, rateLimited: true, retryAt: now + 300000}, fetchImpl, now);
+  observeGithubError({status: 429, rateLimited: true, retryAt: now + 60000}, fetchImpl, now);
+  assert.throws(() => assertGithubRequestAllowed(fetchImpl, now + 120000), error => error.status === 403 && error.retryAt === now + 300000);
+  assert.doesNotThrow(() => assertGithubRequestAllowed(fetchImpl, now + 300000));
+  let calls = 0;
+  const forbidden = async () => { calls++; return new Response('', {status: 403}); };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await assert.rejects(fetchProjectReadme('Example', {fetchImpl: forbidden}), error => error.status === 403 && !error.rateLimited && !error.cooldown);
+  }
+  assert.equal(calls, 2);
 });

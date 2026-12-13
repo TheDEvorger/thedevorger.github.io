@@ -4,6 +4,45 @@ const API = 'https://api.github.com';
 const MAX_README_BYTES = 512 * 1024;
 const MAX_RESPONSE_BYTES = 768 * 1024;
 const TIMEOUT_MS = 10000;
+// Per transport identity: the browser's native fetch is shared across every API
+// panel, while isolated test adapters never leak cooldowns into one another.
+const cooldowns = new WeakMap();
+
+export function assertGithubRequestAllowed(fetchImpl = globalThis.fetch, now = Date.now()) {
+  const previous = cooldowns.get(fetchImpl);
+  if (!previous) return;
+  if (previous.retryAt <= now) { cooldowns.delete(fetchImpl); return; }
+  throw Object.assign(Error(`GitHub HTTP ${previous.status}`), {...previous, rateLimited: true, cooldown: true});
+}
+
+export function observeGithubError(error, fetchImpl = globalThis.fetch, now = Date.now()) {
+  if (error?.rateLimited === true && Number.isSafeInteger(error.retryAt) && error.retryAt > now &&
+      (typeof fetchImpl === 'function' || (typeof fetchImpl === 'object' && fetchImpl !== null))) {
+    const previous = cooldowns.get(fetchImpl);
+    if (!previous || previous.retryAt < error.retryAt) cooldowns.set(fetchImpl, {status: error.status, retryAt: error.retryAt});
+  }
+  return error;
+}
+
+/** Preserve safe response metadata, never remote response text or credentials. */
+export function githubHttpError(response, now = Date.now()) {
+  const error = Error(`GitHub HTTP ${response.status}`);
+  error.status = response.status;
+  const header = name => response.headers?.get?.(name);
+  const retry = header('retry-after');
+  const remaining = header('x-ratelimit-remaining');
+  error.rateLimited = response.status === 429 || (response.status === 403 && (remaining === '0' || Boolean(retry)));
+  if (error.rateLimited) {
+    const seconds = typeof retry === 'string' && /^\d+$/.test(retry) ? Number(retry) : NaN;
+    const httpDate = typeof retry === 'string' && /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(retry);
+    const retryDate = Number.isFinite(seconds) ? now + seconds * 1000 : httpDate ? Date.parse(retry) : NaN;
+    const reset = header('x-ratelimit-reset');
+    const resetDate = remaining === '0' && typeof reset === 'string' && /^\d+$/.test(reset) ? Number(reset) * 1000 : NaN;
+    const dates = [retryDate, resetDate].filter(value => Number.isSafeInteger(value) && value > now && value <= 8640000000000000);
+    error.retryAt = dates.length ? Math.max(...dates) : now + 60000;
+  }
+  return error;
+}
 
 function validName(name) {
   return typeof name === 'string' && /^[\w.-]{1,100}$/.test(name) && name !== '.' && name !== '..';
@@ -16,7 +55,7 @@ function validPath(path) {
 }
 
 // Bound the body before parsing; a malicious response cannot allocate unbounded JSON.
-async function readJson(response, maxBytes) {
+export async function readGithubJson(response, maxBytes) {
   const length = response.headers?.get('content-length');
   if (length !== null && length !== undefined && Number(length) > maxBytes) {
     await response.body?.cancel();
@@ -46,10 +85,16 @@ async function readJson(response, maxBytes) {
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes));
+  try {
+    return JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes));
+  } catch (cause) {
+    throw Error('Invalid JSON response', {cause});
+  }
 }
 
 async function request(url, {fetchImpl, signal}, allowMissing = false, maxBytes = MAX_RESPONSE_BYTES) {
+  signal.throwIfAborted();
+  assertGithubRequestAllowed(fetchImpl);
   const response = await fetchImpl(url, {
     headers: {'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2026-03-10'},
     credentials: 'omit',
@@ -62,11 +107,9 @@ async function request(url, {fetchImpl, signal}, allowMissing = false, maxBytes 
   }
   if (!response.ok) {
     await response.body?.cancel();
-    const error = Error(`GitHub HTTP ${response.status}`);
-    error.status = response.status;
-    throw error;
+    throw observeGithubError(githubHttpError(response), fetchImpl);
   }
-  return readJson(response, maxBytes);
+  return readGithubJson(response, maxBytes);
 }
 
 function decodeReadme(readme) {

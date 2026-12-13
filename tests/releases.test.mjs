@@ -149,3 +149,12 @@ test('oversized responses and caller cancellation are bounded', async () => {
     signal.throwIfAborted();
   }}), {name: 'AbortError'});
 });
+
+test('publisher SHA-256 digests are preserved only when strictly valid, never invented', async () => {
+  const digest = 'sha256:' + 'aB'.repeat(32);
+  const row = {...release(), assets: [{...asset('valid.zip'), digest}, {...asset('invalid.zip'), digest: 'sha256:<script>'}, asset('unknown.zip')]};
+  const result = await fetchProjectReleases('Example', {fetchImpl: api([metadata, [row]])});
+  assert.equal(result.releases[0].assets[0].digest, digest.toLowerCase());
+  assert.equal(result.releases[0].assets[1].digest, undefined);
+  assert.equal(result.releases[0].assets[2].digest, undefined);
+});

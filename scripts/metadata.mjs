@@ -99,15 +99,24 @@ export function createMetadata(indexHtml, siteUrl) {
   return {html, sitemap, robots};
 }
 
+export function createNotFoundMetadata(html, siteUrl) {
+  const canonical=canonicalUrl(siteUrl);
+  const start='<!-- nexus:base:start -->',end='<!-- nexus:base:end -->';
+  const first=html.indexOf(start),last=html.indexOf(end);
+  if(first<0||last<first||html.indexOf(start,first+start.length)>=0||html.indexOf(end,last+end.length)>=0)throw Error('Invalid 404 base markers');
+  return html.slice(0,first)+start+`<base href="${escapeMarkup(canonical)}">`+end+html.slice(last+end.length);
+}
+
 async function main() {
   const root = new URL('../site/', import.meta.url);
   const source = await readFile(new URL('index.html', root), 'utf8');
   const metadata = createMetadata(source, process.env.NEXUS_SITE_URL);
+  const notFound=createNotFoundMetadata(await readFile(new URL('404.html',root),'utf8'),process.env.NEXUS_SITE_URL);
   const pending = [];
   try {
     // Prepare the complete output first; each rename then replaces one file
     // atomically. Any failure aborts the build before artifact publication.
-    for (const [name, text] of [['sitemap.xml', metadata.sitemap], ['robots.txt', metadata.robots], ['index.html', metadata.html]]) {
+    for (const [name, text] of [['sitemap.xml', metadata.sitemap], ['robots.txt', metadata.robots], ['404.html',notFound], ['index.html', metadata.html]]) {
       const target = new URL(name, root);
       const temporary = new URL(`.nexus-metadata-${randomUUID()}.tmp`, root);
       pending.push({target, temporary});

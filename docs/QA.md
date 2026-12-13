@@ -68,3 +68,83 @@ All five Actions are pinned to verified official release commits; transitive upl
 - Local evidence: ignored `.qa-artifacts/release-2026-12-06/browser-report.json`, `live-browser-report.json`, `artifact-report.json`, 26 fixture screenshots and three actual production screenshots. Reports are local verification artifacts, not published site content.
 
 Documentation-only follow-up commits do not change the verified runtime; their own resulting CI/deploy status must also be checked before reporting final completion. A scheduled successful sync will naturally change the published JSON timestamp/hash; the hashes above identify the inspected first release, not all future builds.
+
+## Nexus 2.0 local verification · 2026-12-06
+
+The records above describe the previous authorized release. This section records fresh local work on main, starting with only the owner's untracked master brief. The brief was read/preserved; no reset/clean, staging, commit, push, deployment, repository/secret setting change or new live-site verification was performed.
+
+Three actual specialists worked on GitHub/Forge, approved content/localization and QA/security. Coordinator handled product/UX/frontend/architecture/integration/docs. Used repository skills: feature-delivery, github-sync, content-localization and design-review; role guidance was read. Full gap/dependency audit: NEXUS_2_PLAN.md.
+
+| Gate | Fresh baseline | Final local result |
+|---|---|---|
+| Node | Node 22.23.5; `npm test` 62/62, 0 failed/skipped, exit 0; 913.9219 ms | `npm test` 105/105, 0 failed/skipped, exit 0; final 2428.0787 ms, output `.qa-artifacts/nexus2-node-tests.txt` |
+| Chrome | `npm run browser:check` 20/20, 0 console errors/exceptions; 26 captures in `.qa-artifacts/nexus2-before/` | Same command 75/75, exit 0, 0 console errors/exceptions; report and 107 PNGs in `.qa-artifacts/nexus2-final/` |
+| Runtime | Default host Node 26.13.0; portable Node 22.23.5 already present locally | Validation prepended ignored portable Node 22 to PATH; no packages/dependencies installed |
+| Workflows | Existing pinned CI/Pages definitions | actionlint 1.7.12 passed both workflows; only extra build command generates static snapshot HTML after sync |
+| Metadata | Existing canonical/sitemap/social regression | CLI executed twice each for root/project URLs in isolated `.qa-artifacts/nexus2-build/`; idempotent index/404 base/sitemap/robots, 31 build files |
+| Preview | Existing loopback server | `npm start` on 127.0.0.1:4173 succeeded; site/modules/CSS/JSON correct 200 MIME; deep missing/tool/private paths styled HTTP 404; HEAD/POST/path cases tested |
+| Artifact | Historical release is separate | Current local site has 29 files; generated build adds sitemap/robots. Conservative HTML+CSS+all ESM total 160,095 bytes (156.34 KiB), below 300 KiB; hash inventory `.qa-artifacts/nexus2-artifact-report.json` |
+
+Sandbox subprocess creation returned EPERM for Node's runner/Chrome. Test commands succeeded with escalation; no automatic approval rejection occurred. This is an execution-environment restriction, not a failing product test. Routine line endings follow the repository policy; final `git diff --check` passes.
+
+### Current browser scope
+
+- 42 full combinations: 320/360/390/768/1024/1280/1440 CSS pixels × EN/TR/DE × Obsidian/Parchment. Archive filtering/sorting/empty state, locale persistence, labels, six resolving navigation anchors, mobile Enter/Escape/focus, featured shared cards, technology evidence/filter actions, seven real roadmap states and no horizontal page overflow.
+- Six EN/TR/DE × theme cases: 200% text resizing, 1280→640 CSS-pixel reflow at DPR 2 and emulated reduced motion. This is **not** a test of actual browser toolbar zoom. Long German labels and current/source content remain usable in this scope.
+- Palette: visible trigger, Ctrl+K/Cmd+K handling without interrupting editing fields, local query/empty result, ArrowUp/Down, Enter, Tab wrap, one Escape and settled focus restoration; section and project commands navigate correctly. Chrome initially consumed Escape to clear search instead of close: fixed and regression-tested. Harness also waits for native close/focus events rather than assuming synchronous delivery.
+- Forge: no startup release requests, multiple current repositories, trusted manual asset links, tag/file/repository search, empty, 403 recovery, partial/cancel/progress and late-response isolation. 429 with Retry-After blocks reopening README/releases, public events and catalogue **without additional API transport requests**. Shared cooldown expires/isolates test adapters in Node tests.
+- Existing hostile README, missing/error/retry, project modal Tab/Shift+Tab/Escape/focus and stale-response tests remain. Delayed initial snapshot disables manual refresh until it resolves, preventing startup/live races. Saved snapshot survives remote failure; unavailable data never fabricates dynamic records.
+- Test-only approved article/CV integration: safe Markdown, explicit source-language fallback, HTML inertness, hidden absent mounts and print action/styles. Synthetic records remain in the harness/tests. No real CV, demo, article or glyph content is published; unit tests cover their strict approval/source/date/locale/asset/sandbox contracts.
+- JavaScript disabled: all 14 actual saved public repository links render from generated static HTML, with timestamp/direct GitHub access and no API requests. Twelve 320/1280 × locale/theme 404 cases verify noindex, settings, usable Home/Projects and no overflow. Root/project/deep recovery bases are independently validated by metadata tests.
+
+### Sampled contrast
+
+| Sample | Count | Minimum | Required threshold |
+|---|---:|---:|---:|
+| Normal text / placeholders | 13,326 | 5.940:1 | 4.5:1 |
+| Large text | 1,430 | 5.592:1 | 3:1 |
+| Interactive borders | 2,657 | 3.899:1 | 3:1 |
+| Focus indicators | 50 | 6.863:1 | 3:1 |
+
+Representative mobile Obsidian, desktop German Parchment and reflow captures were visually reviewed. Lighthouse, real toolbar zoom, screen readers and every browser/platform/assistive combination were not measured. These gates support a scoped accessibility assessment, not full WCAG conformance or a Lighthouse score.
+
+### Public API and source evidence
+
+Read-only, unauthenticated live smoke 2026-12-06T11:02:15.585Z–11:02:19.595Z (14:02 Istanbul), Node 22.23.5: complete 14-repository catalogue, 102 followers at that instant; Core central Forge returned 4 releases/4 assets with 4 strictly valid API-provided SHA-256 digests. No binary download/token. Saved snapshot SHA-256 before/after remained `557d266190bc14398941b2aa1dc91b65b3bb619401915bf35e611b4c34e81314`. Report `.qa-artifacts/nexus2-api-report.json`; this smoke does not replace the published/saved snapshot or establish executable safety.
+
+[JOA Light Obsidian](https://github.com/TheDEvorger/Alekrythae-JOA-Light-Obsidian) exists as a public non-fork JavaScript repository (README 13,064 characters). [EduPulse](https://github.com/TheDEvorger/Itogram_edupulse_tdvg) is a fork with no reported primary language and a 638-character starter README. Neither fact establishes a personal contribution narrative or a new release status. The transparent ranking uses current catalogue metadata; curated case studies/assets remain optional owner input. Current scope is recorded separately from the previous live release.
+
+### Security, changed files and blockers
+
+Seven automated security gates pass: no unapproved file types/symlinks, credentials or fixture leakage in the artifact; no unsafe HTML execution sinks/remote scripts; snapshot field whitelist; source-size budget; locale marker/key parity; local acyclic imports; pinned/site-only least-privilege workflow. Metadata/source links reject unsafe schemes/hosts/identity/path escapes; rate-limit metadata never displays raw response text. No new persistent tracking or tokens.
+
+Changed runtime: `site/index.html`, `site/404.html`, `site/assets/nexus.css`, `site/src/{app,i18n,nexus-i18n,portfolio,palette,forge,forge-panel,content,content-panel,not-found,github,project-api,project-panel,release-panel,releases,activity,activity-panel,roadmap}.mjs`. Existing art and real JSON snapshot are unchanged.
+
+Changed tooling/tests: `package.json`, `.github/workflows/deploy.yml`, `scripts/{browser-check,metadata,serve,static-snapshot}.mjs`, new `tests/{content,forge,portfolio,security,serve,static-snapshot}.test.mjs` and extended GitHub/project/release tests. Updated README/PROJECT/TASKS and architecture/design/security/decisions/QA docs; added CONTENT/NEXUS_2_PLAN/CHANGELOG. Owner's master brief remains unmodified/untracked. Screenshots/tools/reports stay ignored outside `site/`.
+
+All feasible P0 work and content-independent P1/P2 work is implemented. NX2-040/050/080 remain partial only for real approved CV/career/contact, articles/demos and canonical assets. Empty infrastructure is hidden. NX2-120 PWA is explicitly deferred by ADR-015. Highest-value next input is verified EN/TR/DE CV/publication scope, followed by optional curated case studies and real article/demo/glyph sources. Separate authorization remains required before publishing Nexus 2.0.
+
+## Further local refinement · 2026-12-06
+
+Fresh baseline before this slice: Node 22.23.5 `npm test` **105/105**, exit 0, 3815.3732 ms; browser **75/75**, zero exceptions/console errors, 107 captures in `.qa-artifacts/nexus2-polish-before/`. Existing uncommitted changes and the owner's master brief were preserved. Specialist source/audit work was reused; final integration and verification were completed by the coordinator without launching further agents after the usage-limit steering.
+
+Implemented and regression-tested:
+
+- Three real EN/TR/DE technical briefs for Core, Vector and WorldBuilder, with current-catalogue identity and immutable README commit sources. Nine documented technologies retain source provenance in atlas nodes. No personal roles, performance figures, owner selection, screenshots or qualifications were invented. Raw review evidence is ignored under `.qa-artifacts/nexus2-polish-evidence/`.
+- Bounded allowlisted filter/project URLs, exact public identity checks before requests, original/fork and archive-state filtering, clear/reset, clipboard/manual fallback and direct project links. Unknown projects trigger no API access; shared links exclude unrelated query values/fragments. Close/Back/Forward preserve modal lifecycle and focus after history's anchor restoration.
+- A 95-repository browser fixture proves forty/eighty/ninety-five card pages, retained earlier DOM, combined filters and load-more/reset focus. Search does not rebuild the atlas or its open disclosures; theme changes preserve existing cards. No new persistent storage; filters and project names can appear in page URLs, as disclosed in the UI.
+- Read-only `content:check` validates public/source/editorial schemas, duplicate JSON keys, approval/locale/identity, private paths, hard/symbolic links, local media signatures, missing/orphan assets and obvious active media. Candidate documents are not copied or logged. Gate passes for the real 36-file site with three project briefs and zero personal/article/demo/glyph records, and for the 38-file generated artifact. Both workflows pass actionlint 1.7.12; pinned actions/permissions remain unchanged.
+
+Final Node result: **132/132**, zero failures/skips, exit 0, **1594.5358 ms**. Output `.qa-artifacts/nexus2-polish-tests.txt`. New public-content audit cases initially used filenames forbidden by their own fixture-leak policy; corrected those test-only filenames while preserving the rejection assertions. Browser testing found a real history/anchor focus conflict and a mobile first-paint menu shift; both were corrected and covered by focused checks. Earlier failure evidence remains ignored outside the final capture directory.
+
+The existing full responsive/locale/theme, hostile Markdown, release/activity, rate-limit, no-JavaScript, print/fallback and 404 gates remain. Added discovery/source flows and genuine browser PerformanceObserver/Navigation/ResourceTiming samples. Conditions: headless installed Chrome, localhost, three-repository fixture, cache disabled, no CPU/network throttling, EN/Obsidian, catalogue-ready plus 500 ms without interaction. Initial layout shift uses the maximum 1-second-gap/5-second session and excludes recent input. These are scoped lab samples, not field measurements or Lighthouse scores. Real toolbar zoom and screen-reader combinations remain unmeasured.
+
+The mobile header originally changed navigation geometry when app modules finished loading. Mobile-first collapsed CSS plus a no-JavaScript navigation override removed that initial shift; one matched 360px lab comparison changed initial CLS from 0.1266 to 0.0034. Full final metrics/counts are recorded below. No external startup API calls were observed with the fresh fixture.
+
+New/refined files: `site/src/{archive-panel,catalogue-state,project-navigation,share-link,refinement-i18n,project-evidence,app,project-panel,portfolio,i18n}.mjs`, `site/data/project-evidence.json`, index/CSS, `scripts/validate-content.mjs`, extended browser runner, new catalogue/evidence/audit tests, package/workflows and current documentation. Existing real snapshot and artwork remain unchanged. Native ESM, Node 22, no dependencies/backend/service worker, no commit/push/deploy. Owner-approved CV/career/contact, articles/demos and canonical glyph sources are still missing; PWA remains deliberately deferred.
+
+
+Final refinement evidence: `npm run browser:check` **79/79 passed**, exit 0, zero browser exceptions/console errors, **108 PNGs** and report in `.qa-artifacts/nexus2-polish-final/`. Conservative runtime source: **193300 bytes (188.77 KiB)**, below 300 KiB. Root/project metadata remained idempotent and the final generated artifact passed its 38-file content audit.
+- 360px EN/Obsidian local initial sample: FCP 80 ms, LCP 80 ms, initial CLS 0.0034, external startup requests 0.
+- 1280px EN/Obsidian local initial sample: FCP 72 ms, LCP 80 ms, initial CLS 0.0015, external startup requests 0.
+Contrast samples: normal 13,946 / min 5.940:1; large 1,460 / 5.592:1; borders 3,074 / 3.899:1; focus 50 / 6.863:1. Source-pinned project dialog visually reviewed. Lab conditions and unmeasured accessibility/platform areas above apply. No deployment or zero-risk claim.

@@ -1,3 +1,8 @@
+import {nexusMessages} from './nexus-i18n.mjs';
+import {FORGE_MESSAGES} from './forge-panel.mjs';
+import {CONTENT_MESSAGES} from './content-panel.mjs';
+import {refinementMessages} from './refinement-i18n.mjs';
+import {EVIDENCE_MESSAGES} from './project-evidence.mjs';
 export const locales = {
   "en": {
     "projects": "Projects",
@@ -393,3 +398,4 @@ export const locales = {
     "activityEmpty": "Keine passenden öffentlichen Ereignisse im abgerufenen Zeitraum."
   }
 };
+for (const code of Object.keys(locales)) Object.assign(locales[code], nexusMessages[code], FORGE_MESSAGES[code], CONTENT_MESSAGES[code], refinementMessages[code], EVIDENCE_MESSAGES[code]);

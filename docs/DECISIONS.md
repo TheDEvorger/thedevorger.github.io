@@ -30,3 +30,31 @@ The original development board already authorizes a roadmap. Curate five product
 Owner authorized creating TheDEvorger/thedevorger.github.io, pushing the prepared version and publishing it on 2026-12-06. Use the existing GitHub Credential Manager session only in process memory; verify account/owner/repository IDs before changes and never store token values in project files or remote URLs. Git commit identity is repository-local GitHub noreply. Only reviewed project paths are staged; local reports/tools/auth scratch files stay ignored. Workflow dependencies use verified immutable official commit references, disabled credential persistence, fixed runner image and least-privilege jobs. Repository policy requires full SHA pinning, allows GitHub-owned Actions only, restricts foreign contributor workflows to owner approval, uses read-only default tokens and limits Pages deployment to main. Secret scanning/push protection and enforced HTTPS are enabled. These controls reduce risk; publication is complete only after actual remote jobs, deployed content and HTTPS are verified. No CV/contact details or glyph canon are invented by authorization to publish.
 
 ADR-011 release verification: initial CI 47611684912 and Pages 47611684860 succeeded for commit 6c5a4c7085523410dd04c224b56a3f3297751602 on 2026-12-06. Artifact digest/source boundaries, enforced HTTPS and 16 actual-browser production checks passed. Main force-push/deletion protection includes admins; routine fast-forward maintenance remains possible. Current publication permission covers this prepared version, not invented CV/contact data, canonical glyph rules or unrelated account-wide changes.
+
+# ADR-012: Nexus 2.0 evidence without invented curation
+
+Preserve native ESM/Node 22, themes/locales and anchors. Reuse one card renderer. No owner selection was supplied, so label deterministic metadata candidates rather than fabricate case studies, success or contribution roles. Public JOA Light Obsidian exists; EduPulse is a fork, not proof of independent authorship. Language nodes/description-keyword relationships disclose their method; PLC/SCADA/framework nodes need project evidence. Preserve approved About/contact copy and link it to projects.
+
+# ADR-013: Serial Forge and shared API cooldown
+
+Reuse public project/release verification. Central discovery runs only after selection, serially, with aggregate budgets and a 60-second deadline. Preserve publisher SHA-256 only when valid; extensions do not prove compatibility/safety. Keep partial/cancel/error states and share native-transport Retry-After across panels so reopen cannot bypass it. No automatic retry or browser token. Official [best practices](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api) and [release assets](https://docs.github.com/en/rest/releases/assets) reviewed 2026-12-06.
+
+# ADR-014: Static enhancement and fail-closed approved content
+
+Build escaped validated snapshot HTML instead of SSR. Preserve SEO and configure the noindex 404 base for project/deep URLs. Separate personal/editorial schema requires translated copy, approved sources and immutable parsed bundles. Empty input publishes nothing. Articles reuse safe Markdown and explicit fallback. Real demos need approved separate HTTPS origins, user-initiated iframes and script sandbox without same-origin permission. Original personal evidence and drafts stay private/outside `site/`.
+
+# ADR-015: Defer PWA; use local commands
+
+Snapshot/fallback/static HTML already supply the useful read-only baseline. A service worker adds freshness/version lifecycle, offline/update tests and installation asset requirements. No need justifies it in this slice: defer NX2-120 without manifest/service worker. Implement local commands with editing-shortcut protection, one-Escape close and modal focus. No external search or history storage.
+
+Nexus 2.0 is local only. Previous release authority does not authorize commit/push/deploy for this version; branch/security settings and pinned Actions remain preserved.
+
+# ADR-016: Source-backed briefs and bounded discovery
+
+Public repository facts may be summarized with immutable commit sources without inventing owner biography, achievements or contribution roles. Keep these briefs separate from personal editorial contracts. A bounded local document validates every repository against the current catalogue, all locale fields, observation dates and technology provenance; absent/incompatible records stay hidden. Source review artifacts stay outside `site/`. Framework/runtime technology nodes activate from those explicit sources, while primary-language distribution remains independent.
+
+Catalogue filters use allowlisted bounded URL parameters and forty-card pages. Shared links drop all unrelated incoming query parameters/fragments. Project links require a current public identity before fetching; close/Back/Forward work through history without leaving a direct link's page. Clipboard writes need explicit selection and retain manual-copy fallback. Search only updates the archive; theme changes only update CSS state, preserving other loaded views/focus. Reviewed [History replacement](https://developer.mozilla.org/en-US/docs/Web/API/History/replaceState), [popstate](https://developer.mozilla.org/en-US/docs/Web/API/Window/popstate_event) and [clipboard write](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText).
+
+# ADR-017: Audit public content before artifact upload
+
+Add a dependency-free, read-only `content:check` gate. Reject ambiguous duplicate JSON keys, unknown public data schemas, private/draft paths, symlinks/hardlinks, missing/unreferenced personal assets and credential patterns. Validate actual bytes for supported media and obvious active SVG/PDF features, without claiming malware detection or full media-parser safety. Optional external approved candidates are validated without copying/publishing or printing values/paths. Explicit reviewed demo origins remain required; source data cannot approve its own origin. Run the audit in CI and against generated Pages content before upload. Local performance observers collect scoped timings rather than imply an unavailable Lighthouse score.

@@ -36,6 +36,8 @@ jobs:
         run: npm run sync
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Generate no-JavaScript catalogue from the verified snapshot
+        run: npm run snapshot:html
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
         id: pages
         with:
@@ -44,6 +46,8 @@ jobs:
         run: npm run metadata
         env:
           NEXUS_SITE_URL: ${{ steps.pages.outputs.base_url }}
+      - name: Audit approved content and final site boundary
+        run: npm run content:check
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site

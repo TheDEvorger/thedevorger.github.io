@@ -15,16 +15,23 @@ const fixtureRepos = [
   {name: 'Nexus-Beta', description: 'Browser test beta', language: 'JavaScript', stargazers_count: 8, forks_count: 2, updated_at: '2025-01-02T00:00:00Z'},
 ].map(repo => ({...repo, private: false, archived: false, fork: false}));
 const snapshot = {kind: 'snapshot', fetchedAt: new Date().toISOString(), complete: true, profile: {public_repos: 3, followers: 2}, repos: fixtureRepos};
+const largeRepos=Array.from({length:95},(_,index)=>({name:`Nexus-Large-${String(index+1).padStart(3,'0')}`,
+  description:'Large-catalogue browser fixture',language:index%2?'C#':'JavaScript',stargazers_count:index,forks_count:0,
+  updated_at:`2025-01-${String(index%28+1).padStart(2,'0')}T00:00:00Z`,private:false,fork:index%5===0,archived:index%7===0}));
+const largeSnapshot={...snapshot,profile:{...snapshot.profile,public_repos:largeRepos.length},repos:largeRepos};
 const hostileReadme = '# Hostile README fixture\n\nTürkçe · Deutsch · English\n\n<script>window.__nexusHostile=true</script>\n<img src=x onerror="window.__nexusHostile=true">\n\n[Unsafe](javascript:alert(1))\n\n[Guide](docs/guide.md)\n\n```html\n<iframe src="javascript:alert(1)"></iframe>\n```\n';
 const siteRoot = fileURLToPath(new URL('../site/', import.meta.url));
 const mime = {'.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8'};
 let serveFixture = true;
+let useLargeFixture = false;
 let forceStaleSnapshot = false;
 let unavailableSnapshot = false;
+let snapshotDelay = 0;
 let readmeMode = 'ready';
 let releaseMode = 'empty';
 let activityMode = 'populated';
 const heldReadmes = [];
+const heldReleases = [];
 const externalRequests = [];
 const canceledRequests = [];
 let browser;
@@ -35,6 +42,8 @@ const exceptions = [];
 const consoleErrors = [];
 const protocolErrors = [];
 const checks = [];
+const performanceSamples = [];
+const focusedRun = process.env.NEXUS_BROWSER_FOCUS === '1';
 const contrast = {normalText: {samples: 0, minimum: Infinity}, largeText: {samples: 0, minimum: Infinity}, controlBorder: {samples: 0, minimum: Infinity}, focusIndicator: {samples: 0, minimum: Infinity}};
 
 async function browserPath() {
@@ -123,6 +132,11 @@ async function key(keyName, code, keyCode, modifiers = 0) {
   await cdp.send('Input.dispatchKeyEvent', {type: 'keyDown', key: keyName, code, windowsVirtualKeyCode: keyCode, modifiers, ...(keyName === 'Enter' ? {text: '\r', unmodifiedText: '\r'} : {})});
   await cdp.send('Input.dispatchKeyEvent', {type: 'keyUp', key: keyName, code, windowsVirtualKeyCode: keyCode, modifiers});
 }
+// A native dialog restores focus synchronously, then queues its close event.
+// Wait for that event before simulating the user's next interaction.
+async function settleDialogClose() {
+  await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+}
 async function navigate(url, populated = true) {
   await cdp.send('Page.navigate', {url});
   const target = new URL(url).href;
@@ -143,6 +157,36 @@ async function screenshot(name) {
   await writeFile(join(directory, `${name}.png`), Buffer.from(data, 'base64'));
 }
 
+async function initialLabSample(label, apiRequestsBefore) {
+  // Observe a fixed, interaction-free initial window. This is a lab sample,
+  // never a Lighthouse score, complete page-lifetime CLS or production result.
+  await delay(500);
+  const sample=await evaluate(`(() => {
+    const metrics=window.__nexusLab;
+    const navigation=performance.getEntriesByType('navigation')[0];
+    const resources=performance.getEntriesByType('resource').filter(entry=>new URL(entry.name).origin===location.origin).map(entry=>({
+      path:new URL(entry.name).pathname,type:entry.initiatorType,durationMs:entry.duration,
+      transferBytes:entry.transferSize,encodedBodyBytes:entry.encodedBodySize,decodedBodyBytes:entry.decodedBodySize
+    }));
+    return {viewport:innerWidth,locale:document.documentElement.lang,theme:document.documentElement.dataset.theme,
+      observedUntilMs:performance.now(),fcpMs:performance.getEntriesByName('first-contentful-paint')[0]?.startTime??null,
+      lcpMs:metrics?.lcpMs??null,initialCls:metrics?.cls??null,layoutShiftCount:metrics?.shifts??null,
+      lcpElement:metrics?.lcpElement??null,supportedEntryTypes:PerformanceObserver.supportedEntryTypes,
+      document:{durationMs:navigation.duration,domContentLoadedMs:navigation.domContentLoadedEventEnd,
+        transferBytes:navigation.transferSize,decodedBodyBytes:navigation.decodedBodySize},resources,
+      localTransferBytes:navigation.transferSize+resources.reduce((sum,row)=>sum+row.transferBytes,0),
+      localDecodedBodyBytes:navigation.decodedBodySize+resources.reduce((sum,row)=>sum+row.decodedBodyBytes,0),
+      runtimeDecodedBodyBytes:navigation.decodedBodySize+resources.filter(row=>/\\.(?:css|mjs)$/.test(row.path)).reduce((sum,row)=>sum+row.decodedBodyBytes,0),
+      domElements:document.querySelectorAll('*').length,repositoryCards:document.querySelectorAll('#repo-list article').length};
+  })()`);
+  assert.ok(Number.isFinite(sample.fcpMs)&&Number.isFinite(sample.lcpMs),`${label}: genuine browser paint entries are available`);
+  assert.ok(Number.isFinite(sample.initialCls)&&sample.initialCls>=0,`${label}: layout-shift observation available`);
+  sample.label=label;
+  sample.startupExternalRequests=externalRequests.length-apiRequestsBefore;
+  assert.equal(sample.startupExternalRequests,0,`${label}: fresh fixture snapshot needs no external startup requests`);
+  performanceSamples.push(sample);
+}
+
 async function auditContrast(label, inDialog = false) {
   const results = await evaluate(`(() => {
     const rgb = color => {const parts=color.match(/[\\d.]+/g)?.map(Number); if(!parts||parts.length<3)throw Error('Unsupported color '+color);return parts.length===3?[...parts,1]:parts;};
@@ -151,7 +195,7 @@ async function auditContrast(label, inDialog = false) {
     const luminance = color => color.slice(0,3).map(v=>{const s=v/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
     const ratio = (a,b) => {const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
     const visible = e => {const style=getComputedStyle(e);return e.getClientRects().length>0 && style.visibility!=='hidden' && !e.closest('[hidden]');};
-    const selector = ${JSON.stringify(inDialog ? '#project-dialog h2,#project-dialog h3,#project-dialog p,#project-dialog dt,#project-dialog dd,#project-dialog a,#project-dialog button,#project-readme code,#release-catalogue summary,.release li,.release time,#release-search' : 'h1,h1 span,.intro,.micro,nav a,.brand,.repo h3,.repo p,.repo-kicker,.meta,.telemetry span,.telemetry strong,.disciplines h3,.disciplines p,.tags,.about blockquote p,.footer,#search,#language,#sort,#lang,#theme,.primary,.secondary,[data-project],.atlas-table td,.atlas-table th,[data-i=atlasMethod],[data-i=atlasIntro],[data-i=activityTitle],[data-i=activityMethod],#activity-status,#activity-count,#activity-summary dt,#activity-summary dd,#activity-list a,#activity-list span,#activity-list time,#activity-load,#roadmap h2,#roadmap p,#roadmap-list h3,#roadmap-list span')};
+    const selector = ${JSON.stringify(inDialog ? '#project-dialog h2,#project-dialog h3,#project-dialog p,#project-dialog dt,#project-dialog dd,#project-dialog a,#project-dialog button,#project-readme code,#release-catalogue summary,.release li,.release time,#release-search' : 'h1,h1 span,.intro,.micro,nav a,.brand,.repo h3,.repo p,.repo-kicker,.meta,.telemetry span,.telemetry strong,.disciplines h3,.disciplines p,.tags,.about blockquote p,.footer,#search,#language,#sort,#lang,#theme,.primary,.secondary,[data-project],.atlas-table td,.atlas-table th,[data-i=atlasMethod],[data-i=atlasIntro],[data-i=activityTitle],[data-i=activityMethod],#activity-status,#activity-count,#activity-summary dt,#activity-summary dd,#activity-list a,#activity-list span,#activity-list time,#activity-load,#roadmap h2,#roadmap p,#roadmap-list h3,#roadmap-list span,#featured h2,#featured p,#evidence-network h3,#evidence-network p,#evidence-network summary,#evidence-network button,#downloads h2,#downloads p,#forge-status,#forge-list h3,#forge-list p,#forge-list li,#forge-list time,#forge-list code,#command-dialog h2,#command-dialog p,#command-results button,#command-search,#command-close,#command-empty,#command-count,#catalogue-status,#catalogue-shown,#filters-reset,#catalogue-more,#catalogue-share,#share-status,#project-link-status,#repo-type,#repo-state')};
     const text = [...document.querySelectorAll(selector)].filter(visible).map(e=>{const s=getComputedStyle(e),size=parseFloat(s.fontSize),weight=parseFloat(s.fontWeight)||400;const bg=background(e);return {element:e.id||e.className||e.tagName,kind:'text',ratio:ratio(composite(rgb(s.color),bg),bg),minimum:size>=24||(size>=18.6667&&weight>=700)?3:4.5};});
     if(!${inDialog}){const input=document.getElementById('search'),s=getComputedStyle(input,'::placeholder'),bg=background(input);text.push({element:'search placeholder',kind:'text',ratio:ratio(composite(rgb(s.color),bg),bg),minimum:4.5});}
     const controls=[...document.querySelectorAll(${JSON.stringify(inDialog ? '#project-dialog button,#project-dialog .secondary' : 'button,input,select,.secondary')})].filter(visible).map(e=>{const s=getComputedStyle(e);const border=rgb(s.borderTopColor);return {element:e.id||e.className,kind:'control border',ratio:Math.min(ratio(border,background(e)),ratio(border,background(e.parentElement))),minimum:3};});
@@ -206,7 +250,8 @@ const server = createServer(async (request, response) => {
     const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
     if (pathname === '/data/github.json' && unavailableSnapshot) { response.writeHead(503).end(); return; }
     if (pathname === '/data/github.json' && serveFixture) {
-      response.writeHead(200, {'Content-Type': mime['.json'], 'Cache-Control': 'no-store'}).end(JSON.stringify(snapshot));
+      if(snapshotDelay)await delay(snapshotDelay);
+      response.writeHead(200, {'Content-Type': mime['.json'], 'Cache-Control': 'no-store'}).end(JSON.stringify(useLargeFixture?largeSnapshot:snapshot));
       return;
     }
     const target = resolve(siteRoot, `.${pathname === '/' ? '/index.html' : pathname}`);
@@ -268,6 +313,7 @@ try {
       status = 200;
       body = [];
       if (releaseMode === 'error') { status = 403; body = {message: 'Release fixture rate limited'}; }
+      if (releaseMode === 'rateLimited') { status = 429; body = {message: 'Release fixture retry later'}; }
       if (releaseMode === 'catalogue') {
         const repo = url.pathname.split('/')[3];
         body = [
@@ -275,6 +321,7 @@ try {
           {id: 102, name: 'Fixture beta', tag_name: 'v2.0.0-beta', html_url: `https://github.com/TheDEvorger/${repo}/releases/tag/v2.0.0-beta`, draft: false, prerelease: true, published_at: '2025-01-02T00:00:00Z', assets: []},
         ];
       }
+      if (releaseMode === 'slow') { heldReleases.push({requestId, body}); return; }
     } else if (url.origin === 'https://api.github.com' && url.pathname.toLowerCase() === '/users/thedevorger/events/public') {
       assert.ok(!Object.keys(request.headers).some(header => header.toLowerCase() === 'authorization'), 'Browser activity requests never contain authorization');
       status = activityMode === 'error' ? 403 : 200;
@@ -289,36 +336,95 @@ try {
         event('9007', 'PushEvent', 'TheDEvorger/Unknown-Not-In-Catalogue'),
       ];
     }
-    await cdp.send('Fetch.fulfillRequest', {requestId, responseCode: status, responseHeaders: [{name: 'Content-Type', value: 'application/json'}, {name: 'Access-Control-Allow-Origin', value: '*'}], body: Buffer.from(JSON.stringify(body)).toString('base64')});
+    await cdp.send('Fetch.fulfillRequest', {requestId, responseCode: status, responseHeaders: [{name: 'Content-Type', value: 'application/json'}, {name: 'Access-Control-Allow-Origin', value: '*'},
+      ...(status === 429 ? [{name:'Retry-After',value:'60'},{name:'Access-Control-Expose-Headers',value:'Retry-After'}] : [])], body: Buffer.from(JSON.stringify(body)).toString('base64')});
   });
   await cdp.send('Runtime.enable');
   await cdp.send('Page.enable');
   await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await cdp.send('Page.addScriptToEvaluateOnNewDocument',{source:`(() => {
+    const metrics=window.__nexusLab={lcpMs:null,lcpElement:null,cls:0,shifts:0};
+    if(PerformanceObserver.supportedEntryTypes.includes('largest-contentful-paint'))new PerformanceObserver(list=>{
+      for(const entry of list.getEntries()) {metrics.lcpMs=entry.startTime;metrics.lcpElement=entry.element?.id||entry.element?.tagName||null;}
+    }).observe({type:'largest-contentful-paint',buffered:true});
+    let start=0,last=0,score=0;
+    if(PerformanceObserver.supportedEntryTypes.includes('layout-shift'))new PerformanceObserver(list=>{
+      for(const entry of list.getEntries()) {
+        if(entry.hadRecentInput)continue;
+        if(score&&entry.startTime-last<1000&&entry.startTime-start<5000)score+=entry.value;
+        else {start=entry.startTime;score=entry.value;}
+        last=entry.startTime;metrics.shifts++;metrics.cls=Math.max(metrics.cls,score);
+      }
+    }).observe({type:'layout-shift',buffered:true});
+  })()`});
   await cdp.send('Page.bringToFront');
   await cdp.send('Emulation.setFocusEmulationEnabled', {enabled: true});
   await cdp.send('Fetch.enable', {patterns: [{urlPattern: 'https://*', requestStage: 'Request'}, {urlPattern: 'http://api.github.com/*', requestStage: 'Request'}]});
   await navigate(origin);
 
-  for (const width of [360, 1280]) {
+  if (focusedRun) {
+    await evaluate("localStorage.setItem('nexus-lang','en');localStorage.setItem('nexus-theme','obsidian')");
+    for (const width of [360,1280]) {
+      await cdp.send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
+      const before = externalRequests.length;
+      await navigate(`${origin}/?focused-lab=${width}`);
+      await initialLabSample(`${width}px en obsidian`,before);
+      if(width===360) {
+        await evaluate("document.getElementById('menu-toggle').click()");
+        assert.equal(await evaluate("getComputedStyle(document.getElementById('main-nav')).display==='none'"),false,'Mobile menu opens after stable initial layout');
+        await key('Escape','Escape',27);
+        assert.equal(await evaluate("document.activeElement.id"),'menu-toggle');
+      }
+    }
+  }
+
+  for (const width of (focusedRun ? [] : [320, 360, 390, 768, 1024, 1280, 1440])) {
     await cdp.send('Emulation.setDeviceMetricsOverride', {width, height: 900, deviceScaleFactor: 1, mobile: false});
     for (const lang of ['en', 'tr', 'de']) {
       for (const theme of ['obsidian', 'parchment']) {
         const label = `${width}px ${lang} ${theme}`;
+        const startupRequests=externalRequests.length;
         const activityBeforeLoad = externalRequests.filter(url => new URL(url).pathname.toLowerCase().endsWith('/events/public')).length;
         await evaluate(`localStorage.setItem('nexus-lang',${JSON.stringify(lang)}); localStorage.setItem('nexus-theme',${JSON.stringify(theme)});`);
         await navigate(`${origin}/?smoke=${width}-${lang}-${theme}`);
+        if(lang==='en'&&theme==='obsidian'&&[360,1280].includes(width))await initialLabSample(label,startupRequests);
         assert.deepEqual(await evaluate('({lang:document.documentElement.lang,theme:document.documentElement.dataset.theme})'), {lang, theme}, `${label}: settings applied`);
         assert.equal(await evaluate("document.querySelector('[data-i=projectTitle]').textContent"), locales[lang].projectTitle, `${label}: translated heading`);
         assert.equal(await evaluate("document.getElementById('repo-list').querySelectorAll('img,script,iframe').length"), 0, `${label}: description is plain text`);
         await assertNoOverflow(label);
         await auditLabels(label);
         await auditContrast(label);
+        const featured = await evaluate("[...document.querySelectorAll('#featured-list article.repo h3')].map(heading=>heading.textContent)");
+        assert.equal(featured.length,3,`${label}: three available public project candidates`);
+        assert.equal(new Set(featured).size,3,`${label}: featured projects deduplicate`);
+        assert.ok(featured.every(name=>fixtureRepos.some(repo=>repo.name===name)),`${label}: featured candidates only use current public catalogue`);
+        assert.equal(await evaluate("document.querySelectorAll('#featured-list [data-project]').length"),3,`${label}: shared details controls in featured cards`);
+        assert.equal(await evaluate("document.querySelectorAll('#evidence-network > article').length"),3,`${label}: three engineering branches`);
+        await evaluate("[...document.querySelectorAll('#evidence-network summary')].find(summary=>summary.textContent==='C#').focus()");
+        await key('Enter','Enter',13);
+        assert.ok(await evaluate("[...document.querySelectorAll('#evidence-network details[open] button')].some(button=>button.textContent==='Nexus-Alpha')"),`${label}: technology node discloses its evidence project`);
+        await evaluate("document.querySelector('#evidence-network details[open] > button').focus()");
+        await key('Enter','Enter',13);
+        assert.deepEqual(await repoNames(),['Nexus-Alpha'],`${label}: evidence node keyboard action filters the archive`);
+        await setValue('language','');
+        const navigation = await evaluate("[...document.querySelectorAll('#main-nav a[href]')].map(a=>({href:a.getAttribute('href'),exists:Boolean(document.querySelector(a.getAttribute('href')))}))");
+        assert.ok(navigation.length>0 && navigation.length<=6,`${label}: navigation has at most six main destinations`);
+        assert.ok(navigation.every(item=>item.href.startsWith('#')&&item.exists),`${label}: navigation anchors resolve`);
+        if (await evaluate("document.getElementById('menu-toggle').getClientRects().length>0")) {
+          await evaluate("document.getElementById('menu-toggle').focus()");
+          await key('Enter','Enter',13);
+          assert.equal(await evaluate("document.getElementById('menu-toggle').getAttribute('aria-expanded')"),'true',`${label}: keyboard opens mobile menu`);
+          await key('Escape','Escape',27);
+          assert.equal(await evaluate("document.getElementById('menu-toggle').getAttribute('aria-expanded')"),'false',`${label}: Escape closes mobile menu`);
+          assert.equal(await evaluate("document.activeElement.id"),'menu-toggle',`${label}: menu returns focus`);
+        }
         assert.equal(await evaluate("document.querySelector('#roadmap [data-i=roadmapTitle]').textContent"), locales[lang].roadmapTitle, `${label}: roadmap heading translated`);
         assert.equal(await evaluate("document.querySelector('#roadmap [data-i=roadmapMethod]').textContent"), locales[lang].roadmapMethod, `${label}: roadmap scope translated`);
-        assert.deepEqual(await evaluate("[...document.querySelectorAll('#roadmap-list > li')].map(item=>item.dataset.status)"), ['available', 'content', 'planned', 'planned', 'assets'], `${label}: five real roadmap milestones with disclosed status`);
+        assert.deepEqual(await evaluate("[...document.querySelectorAll('#roadmap-list > li')].map(item=>item.dataset.status)"), ['available', 'available', 'available', 'content', 'content', 'content', 'assets'], `${label}: seven real roadmap milestones with disclosed status`);
         const roadmapStatuses = await evaluate("[...document.querySelectorAll('#roadmap-list > li')].map(item=>({status:item.dataset.status,text:item.querySelector('.roadmap-status').textContent}))");
         for (const item of roadmapStatuses) assert.equal(item.text, locales[lang]['roadmap_' + item.status], `${label}: ${item.status} roadmap status translated`);
-        assert.equal(await evaluate("getComputedStyle(document.getElementById('roadmap-list')).gridTemplateColumns.trim().split(/\\s+/).length"), width === 360 ? 1 : 3, `${label}: roadmap follows responsive design grid`);
+        assert.equal(await evaluate("getComputedStyle(document.getElementById('roadmap-list')).gridTemplateColumns.trim().split(/\\s+/).length"), width <= 580 ? 1 : width <= 850 ? 2 : 3, `${label}: roadmap follows responsive design grid`);
         assert.equal(await evaluate("document.querySelectorAll('#roadmap-list button,#roadmap-list a,#roadmap-list time,#roadmap-list [datetime]').length"), 0, `${label}: roadmap has no inert actions or invented dated milestones`);
         assert.ok(await evaluate("[...document.querySelectorAll('#roadmap-list .roadmap-status')].every(status=>status.textContent.trim().length>0)"), `${label}: roadmap statuses are readable`);
         assert.equal(await evaluate("document.querySelector('[data-i=activityTitle]').textContent"), {en: 'Public activity', tr: 'Açık etkinlikler', de: 'Öffentliche Aktivität'}[lang], `${label}: activity title Unicode preserved`);
@@ -345,6 +451,17 @@ try {
         assert.deepEqual(await repoNames(), ['Nexus-Alpha'], `${label}: atlas keyboard shortcut filters projects`);
         assert.equal(await evaluate("document.getElementById('language').value"), 'C#', `${label}: atlas sets language filter`);
         await setValue('language', '');
+
+        await setValue('repo-type','fork');
+        assert.deepEqual(await repoNames(),[],`${label}: fork filter has an honest empty state`);
+        await setValue('repo-type','original');
+        assert.equal((await repoNames()).length,3,`${label}: original filter returns current originals`);
+        await setValue('repo-state','archived');
+        assert.deepEqual(await repoNames(),[],`${label}: archive filter has an honest empty state`);
+        await setValue('repo-state','active');
+        assert.equal((await repoNames()).length,3,`${label}: active filter returns nonarchived records`);
+        await evaluate("document.getElementById('filters-reset').click()");
+        assert.deepEqual(await evaluate("['search','language','repo-type','repo-state'].map(id=>document.getElementById(id).value)"),['','','',''],`${label}: clear action resets all catalogue criteria`);
 
         await setValue('search', 'no-such-fixture-repository', 'input');
         assert.deepEqual(await repoNames(), [], `${label}: empty search`);
@@ -423,6 +540,197 @@ try {
     }
   }
 
+  for (const lang of (focusedRun ? [] : ['en', 'tr', 'de'])) {
+    for (const theme of ['obsidian', 'parchment']) {
+      // A 640 CSS-pixel viewport at DPR 2 covers the reflow space of a
+      // 1280-pixel desktop at 200% browser zoom, without claiming that CDP's
+      // device scale is the browser's zoom control. Text resizing is separate.
+      await cdp.send('Emulation.setDeviceMetricsOverride', {width: 640, height: 450, deviceScaleFactor: 2, mobile: false});
+      await cdp.send('Emulation.setEmulatedMedia', {features: [{name:'prefers-reduced-motion',value:'reduce'}]});
+      await evaluate(`localStorage.setItem('nexus-lang',${JSON.stringify(lang)});localStorage.setItem('nexus-theme',${JSON.stringify(theme)})`);
+      await navigate(`${origin}/?reflow=${lang}-${theme}`);
+      await evaluate("document.documentElement.style.fontSize='200%'");
+      const label = `200% text resize + 1280→640 CSS reflow ${lang} ${theme}`;
+      assert.equal(await evaluate("matchMedia('(prefers-reduced-motion:reduce)').matches"),true, `${label}: reduced-motion media`);
+      assert.equal(await evaluate("getComputedStyle(document.documentElement).scrollBehavior"),'auto',`${label}: motion preference honored`);
+      await assertNoOverflow(label);
+      await auditLabels(label);
+      await auditContrast(label);
+      await screenshot(`reflow-${lang}-${theme}`);
+      await evaluate("document.querySelector('[data-project=\"Nexus-Alpha\"]').click()");
+      await waitUntil(()=>evaluate("document.getElementById('project-dialog').open && document.getElementById('project-readme').textContent.includes('Hostile README fixture')"),`${label}: details open`);
+      await assertNoOverflow(`${label} dialog`);
+      await auditLabels(`${label} dialog`);
+      await auditContrast(`${label} dialog`,true);
+      await key('Escape','Escape',27);
+      checks.push(`${label}: no overflow, usable controls/dialog, reduced motion`);
+    }
+  }
+  await cdp.send('Emulation.setEmulatedMedia', {features: []});
+  await cdp.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, deviceScaleFactor: 1, mobile: false});
+
+  await evaluate("localStorage.setItem('nexus-lang','en');localStorage.setItem('nexus-theme','obsidian')");
+  useLargeFixture = true;
+  await navigate(`${origin}/?polish=large`);
+  assert.equal((await repoNames()).length,40,'Large catalogue starts with forty cards');
+  await evaluate("window.__firstArchiveCard=document.getElementById('repo-list').firstElementChild;document.getElementById('catalogue-more').click()");
+  assert.equal((await repoNames()).length,80,'Load more adds the next forty cards');
+  assert.equal(await evaluate("document.getElementById('repo-list').firstElementChild===window.__firstArchiveCard"),true,'Load more retains existing card nodes');
+  await evaluate("document.getElementById('catalogue-more').click()");
+  assert.equal((await repoNames()).length,95,'Last page shows only remaining real matches');
+  assert.equal(await evaluate("document.getElementById('catalogue-more').hidden"),true,'No inert load control after final page');
+  await setValue('repo-type','fork'); await setValue('repo-state','archived');
+  assert.equal((await repoNames()).length,3,'Origin and archive filters combine correctly');
+  await evaluate("document.getElementById('filters-reset').click()");
+  assert.equal((await repoNames()).length,40,'Reset returns to the bounded first page');
+  assert.equal(await evaluate("document.activeElement.id"),'search','Reset focuses search');
+  await assertNoOverflow('large catalogue');
+  checks.push('95-repository catalogue: bounded40/80/95cards, retained DOM, origin/archive filters, clear and focus');
+  useLargeFixture = false;
+
+  await navigate(`${origin}/?q=Alpha&type=original&sort=name&token=local-secret`);
+  assert.deepEqual(await repoNames(),['Nexus-Alpha'],'Share URL restores catalogue filters');
+  await evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.__copiedLink=value}}});document.getElementById('catalogue-share').click()");
+  await waitUntil(()=>evaluate("Boolean(window.__copiedLink)"),'explicit catalogue copy');
+  const shared = new URL(await evaluate('window.__copiedLink'));
+  assert.equal(shared.searchParams.get('q'),'Alpha'); assert.equal(shared.searchParams.has('token'),false,'Share excludes unrelated incoming secrets');
+  assert.equal(shared.hash,'#projects');
+  await evaluate("navigator.clipboard.writeText=async()=>{throw new DOMException('Denied','NotAllowedError')};document.getElementById('catalogue-share').click()");
+  await waitUntil(()=>evaluate("!document.getElementById('catalogue-share-url').hidden && document.activeElement.id==='catalogue-share-url'"),'clipboard fallback');
+  assert.equal(await evaluate("document.getElementById('catalogue-share-url').value.includes('local-secret')"),false);
+  await evaluate("document.getElementById('filters-reset').click();window.__atlasNode=document.getElementById('evidence-network').firstElementChild;document.querySelector('#evidence-network details').open=true;window.__featuredNode=document.getElementById('featured-list').firstElementChild");
+  await setValue('search','Alpha','input');
+  assert.equal(await evaluate("window.__atlasNode===document.getElementById('evidence-network').firstElementChild && document.querySelector('#evidence-network details').open"),true,'Typing preserves the atlas and its disclosure state');
+  await evaluate("document.getElementById('theme').click()");
+  assert.equal(await evaluate("window.__featuredNode===document.getElementById('featured-list').firstElementChild"),true,'Theme change preserves project DOM');
+  checks.push('Shareable filters: restored state, safe explicit copy/manual fallback, isolated search/theme rendering');
+
+  await evaluate("location.hash='main';new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+  await evaluate("document.querySelector('#repo-list [data-project=\"Nexus-Alpha\"]').click()");
+  await waitUntil(()=>evaluate("document.getElementById('project-dialog').open && new URL(location.href).searchParams.get('project')==='Nexus-Alpha'"),'project URL opens');
+  await evaluate("navigator.clipboard.writeText=async value=>{window.__projectLink=value};document.getElementById('project-permalink-copy').click()");
+  await waitUntil(()=>evaluate("Boolean(window.__projectLink)"),'project copy');
+  const projectLink = new URL(await evaluate('window.__projectLink'));
+  assert.equal(projectLink.searchParams.get('project'),'Nexus-Alpha'); assert.equal(projectLink.searchParams.has('token'),false);
+  await key('Escape','Escape',27);
+  await waitUntil(()=>evaluate("!document.getElementById('project-dialog').open && !new URL(location.href).searchParams.has('project')"),'close restores previous URL');
+  await waitUntil(()=>evaluate("document.activeElement.dataset.project==='Nexus-Alpha'"),'history close retains modal opener instead of previous anchor focus');
+  await evaluate('history.forward()');
+  await waitUntil(()=>evaluate("document.getElementById('project-dialog').open && document.getElementById('project-name').textContent==='Nexus-Alpha'"),'Forward restores project');
+  await evaluate('history.back()');
+  await waitUntil(()=>evaluate("!document.getElementById('project-dialog').open"),'Back closes project');
+  await navigate(`${origin}/?project=Nexus-Alpha`);
+  await waitUntil(()=>evaluate("document.getElementById('project-dialog').open && document.getElementById('project-readme').textContent.includes('Hostile README fixture')"),'direct verified project link');
+  await key('Escape','Escape',27);
+  await waitUntil(()=>evaluate("!new URL(location.href).searchParams.has('project')"),'direct link close removes project without leaving site');
+  const requestsBeforeUnknown = externalRequests.length;
+  await navigate(`${origin}/?project=Missing-Private`);
+  assert.equal(await evaluate("document.getElementById('project-dialog').open"),false,'Unknown project does not open');
+  assert.equal(externalRequests.length,requestsBeforeUnknown,'Unknown project is rejected before API requests');
+  assert.equal(await evaluate("document.getElementById('project-navigation-status').textContent"),locales.en.projectUnavailable);
+  checks.push('Project permalinks: copy, direct opening, close/Back/Forward, missing identity rejected before API');
+
+  serveFixture = false;
+  await navigate(`${origin}/?project=Alekrythae-Core`);
+  await waitUntil(()=>evaluate("!document.getElementById('project-evidence').hidden && document.getElementById('project-evidence').textContent.includes('.NET 10')"),'real source-backed brief');
+  assert.ok(await evaluate("[...document.querySelectorAll('#project-evidence a')].every(a=>{const u=new URL(a.href),p=u.pathname.split('/');return u.origin==='https://github.com'&&p[1]==='TheDEvorger'&&p[2]==='Alekrythae-Core'&&p[3]==='blob'&&/^[a-f0-9]{40}$/.test(p[4]);})"),'Every brief source pins owner/repository/commit');
+  assert.ok(await evaluate("[...document.querySelectorAll('#evidence-network summary')].some(node=>node.textContent==='.NET 10')"),'Documented technologies activate atlas nodes');
+  assert.equal(await evaluate("[...document.querySelectorAll('[data-featured-evidence]')].filter(node=>!node.hidden).length"),3,'Three factual featured briefs match actual catalogue');
+  await auditLabels('real technical brief'); await assertNoOverflow('real technical brief');
+  await screenshot('polish-core-dialog');
+  await key('Escape','Escape',27);
+  await waitUntil(()=>evaluate("!new URL(location.href).searchParams.has('project')"),'brief closes');
+  serveFixture = true;
+  checks.push('Real catalogue evidence: three localized briefs, immutable sources and documented technology nodes');
+
+  await evaluate("localStorage.setItem('nexus-lang','en');localStorage.setItem('nexus-theme','obsidian')");
+  await navigate(`${origin}/?palette=1`);
+  await evaluate("document.getElementById('command-open').focus()");
+  await key('Enter','Enter',13);
+  assert.equal(await evaluate("document.getElementById('command-dialog').open"),true,'Visible keyboard trigger opens palette');
+  assert.equal(await evaluate("document.activeElement.id"),'command-search','Palette initially focuses search');
+  await auditLabels('command palette');
+  await auditContrast('command palette');
+  await assertNoOverflow('command palette');
+  await screenshot('command-dialog');
+  await key('ArrowUp','ArrowUp',38);
+  assert.equal(await evaluate("document.activeElement===document.querySelector('#command-results li:last-child button')"),true,'Palette ArrowUp from search reaches last result');
+  await key('ArrowDown','ArrowDown',40);
+  assert.equal(await evaluate("document.activeElement===document.querySelector('#command-results li:first-child button')"),true,'Palette ArrowDown wraps to first result');
+  await setValue('command-search','no-such-palette-result','input');
+  assert.equal(await evaluate("document.getElementById('command-empty').hidden"),false,'Palette empty search is explicit');
+  await evaluate("document.getElementById('command-search').focus()");
+  await key('ArrowDown','ArrowDown',40);
+  assert.equal(await evaluate("document.activeElement.id"),'command-search','Empty palette keeps useful keyboard focus');
+  for (let tab=0;tab<8;tab++) {
+    await key('Tab','Tab',9,tab<4?0:8);
+    assert.equal(await evaluate("document.getElementById('command-dialog').contains(document.activeElement)"),true,'Palette traps Tab and Shift+Tab');
+  }
+  await key('Escape','Escape',27);
+  await waitUntil(()=>evaluate("!document.getElementById('command-dialog').open && document.activeElement.id==='command-open'"),'palette Escape restores trigger');
+  await key('k','KeyK',75,2);
+  assert.equal(await evaluate("document.getElementById('command-dialog').open"),true,'Ctrl+K opens palette');
+  await setValue('command-search','Nexus-Alpha','input');
+  await evaluate("document.getElementById('command-search').focus()");
+  await key('Enter','Enter',13);
+  await waitUntil(()=>evaluate("document.getElementById('project-dialog').open && document.getElementById('project-name').textContent==='Nexus-Alpha'"),'palette opens matching public project');
+  await key('Escape','Escape',27);
+  await waitUntil(()=>evaluate("!document.getElementById('project-dialog').open && document.activeElement.id==='command-open'"),'palette-selected project closes and restores its trigger');
+  await settleDialogClose();
+  await evaluate("document.getElementById('search').focus()");
+  assert.equal(await evaluate("document.activeElement.id"),'search','Editing field receives focus before shortcut check');
+  await key('k','KeyK',75,2);
+  assert.equal(await evaluate("document.getElementById('command-dialog').open"),false,'Ctrl+K does not steal editing-field input');
+  await evaluate("document.getElementById('command-open').click()");
+  await setValue('command-search',locales.en.forgeTitle,'input');
+  await evaluate("document.getElementById('command-search').focus()");
+  await key('Enter','Enter',13);
+  await waitUntil(()=>evaluate("location.hash==='#downloads' && document.activeElement.id==='downloads'"),'palette navigates and focuses downloads');
+  await delay(50);
+  assert.equal(await evaluate("document.activeElement.id"),'downloads','Palette native close event preserves navigation focus');
+  checks.push('Command palette: trigger/Ctrl+K, arrows, Enter, empty state, Tab/Escape/focus, local project and section navigation');
+
+  assert.equal(await evaluate("['journey','cv','laboratory','glyphs','principles'].every(id=>document.getElementById(id).hidden)"),true,'Unprovided owner content has no empty public gallery or CV');
+  // Test-only approved records exercise the real DOM renderer. They are never
+  // written to site/ and do not describe actual career or editorial content.
+  await evaluate(`(async()=>{
+    const {parseApprovedContent}=await import('./src/content.mjs');
+    const {renderApprovedContent}=await import('./src/content-panel.mjs');
+    const {normalize}=await import('./src/model.mjs');
+    const labels={en:'Test-only content',tr:'Yalnızca test içeriği',de:'Nur Testinhalt'};
+    const common={id:'qa-fixture',publicationStatus:'approved',repositoryFullName:'TheDEvorger/Nexus-Alpha',sourceUrl:'https://github.com/TheDEvorger/Nexus-Alpha'};
+    const article={...common,slug:'qa-article',titles:labels,summaries:labels,type:'article',status:'prototype',sourceLocale:'en',content:{en:'# Article fixture\\n\\n<script>window.__articleHostile=true</script> [bad](javascript:alert)'}};
+    const cv={...common,titles:labels,summaries:labels,sections:[{id:'qa-section',headings:labels,texts:labels}]};
+    const bundle=parseApprovedContent({schemaVersion:1,laboratory:[article],cv},[normalize({name:'Nexus-Alpha'})]);
+    renderApprovedContent({laboratory:document.getElementById('laboratory'),cv:document.getElementById('cv')},bundle,{locale:'de'});
+    document.querySelector('#laboratory summary').click();
+  })()`);
+  await waitUntil(()=>evaluate("document.querySelector('#laboratory .markdown').textContent.includes('<script>window.__articleHostile=true</script>')"),'approved article fixture opens through real Markdown DOM');
+  assert.equal(await evaluate("window.__articleHostile===undefined"),true,'Approved article markup remains inert');
+  assert.equal(await evaluate("document.querySelectorAll('#laboratory script,#laboratory img,#laboratory iframe,#laboratory a[href^=\"javascript:\"]').length"),0,'Article fixture creates no hostile nodes');
+  assert.equal(await evaluate("document.querySelector('#laboratory .markdown').lang"),'en','Article fixture identifies fallback source language');
+  assert.ok(await evaluate("document.getElementById('laboratory').textContent.includes('Keine Übersetzung verfügbar. Originalsprache: Englisch')"),'Article fallback is explicitly localized');
+  await cdp.send('Emulation.setEmulatedMedia',{media:'print'});
+  assert.equal(await evaluate("getComputedStyle(document.getElementById('cv')).display"),'block','Approved CV is printable');
+  assert.equal(await evaluate("[...document.querySelector('main').children].filter(node=>node.id!=='cv').every(node=>getComputedStyle(node).display==='none')"),true,'CV print layout excludes unrelated main content');
+  await cdp.send('Emulation.setEmulatedMedia',{media:''});
+  await evaluate(`(async()=>{
+    const {parseApprovedContent}=await import('./src/content.mjs');
+    const {renderApprovedContent}=await import('./src/content-panel.mjs');
+    renderApprovedContent({laboratory:document.getElementById('laboratory'),cv:document.getElementById('cv')},parseApprovedContent(null));
+  })()`);
+  checks.push('Test-only approved content: hidden empty mounts, real DOM article fallback/XSS protection and isolated CV print layout');
+
+  snapshotDelay=500;
+  const initialSnapshotRequests=externalRequests.length;
+  await cdp.send('Page.navigate',{url:`${origin}/?initial-snapshot-delay=1`});
+  await waitUntil(()=>evaluate("location.search==='?initial-snapshot-delay=1' && document.documentElement.classList.contains('js') && document.getElementById('catalogue-refresh').disabled"),'initial snapshot protects refresh action');
+  await evaluate("document.getElementById('catalogue-refresh').click()");
+  assert.equal(externalRequests.length,initialSnapshotRequests,'Initial snapshot loading cannot race a manual live refresh');
+  await waitUntil(()=>evaluate("document.querySelectorAll('#repo-list article').length===3 && !document.getElementById('catalogue-refresh').disabled"),'initial snapshot completes and enables explicit refresh');
+  snapshotDelay=0;
+  checks.push('Delayed initial snapshot disables manual live refresh until validated snapshot selection completes');
+
   await evaluate("localStorage.setItem('nexus-lang','en');localStorage.setItem('nexus-theme','obsidian')");
   await navigate(`${origin}/?activity-states=1`);
   activityMode = 'empty';
@@ -478,6 +786,83 @@ try {
   await waitUntil(() => evaluate("document.activeElement.dataset.project==='Nexus-Alpha'"), 'release dialog closes');
   releaseMode = 'empty';
   checks.push('release catalogue: safe assets, prerelease tags, filename search, empty state, retry, no automatic downloads');
+
+  releaseMode = 'catalogue';
+  const forgeBefore = externalRequests.filter(url=>new URL(url).pathname.endsWith('/releases')).length;
+  await navigate(`${origin}/?forge=1`);
+  assert.equal(externalRequests.filter(url=>new URL(url).pathname.endsWith('/releases')).length,forgeBefore,'Central downloads do not preload release APIs');
+  await setValue('forge-project','Nexus-Alpha');
+  await evaluate("document.getElementById('forge-load').focus()");
+  await key('Enter','Enter',13);
+  await waitUntil(()=>evaluate("document.querySelectorAll('#forge-list article.release').length===2 && document.getElementById('forge-cancel').hidden"),'central project releases');
+  assert.equal(await evaluate("document.querySelector('#forge-list a[href*=\"/download/\"]').href"),'https://github.com/TheDEvorger/Nexus-Alpha/releases/download/v1.0.0/nexus-fixture.zip','Forge download identity is verified');
+  assert.equal(await evaluate("document.querySelectorAll('#forge-list script,#forge-list img,#forge-list iframe').length"),0,'Forge release names remain safe text');
+  await setValue('forge-search','nexus-fixture.zip','input');
+  assert.equal(await evaluate("document.querySelectorAll('#forge-list article').length"),1,'Forge searches filenames');
+  await setValue('forge-search','missing-forge-result','input');
+  assert.equal(await evaluate("document.getElementById('forge-empty').hidden"),false,'Forge unmatched query is explicit');
+  await setValue('forge-search','','input');
+  await setValue('forge-project','');
+  await evaluate("document.getElementById('forge-load').click()");
+  await waitUntil(()=>evaluate("document.querySelectorAll('#forge-list article').length===6 && document.getElementById('forge-cancel').hidden"),'cross-project release discovery');
+  await setValue('forge-project','Nexus-Beta');
+  assert.equal(await evaluate("document.querySelectorAll('#forge-list article').length"),2,'Forge project filter selects one loaded repository');
+  assert.ok(await evaluate("[...document.querySelectorAll('#forge-list h3')].every(h=>h.textContent.startsWith('Nexus-Beta'))"),'Forge project labels remain explicit');
+  await auditLabels('central downloads');
+  await auditContrast('central downloads');
+  await assertNoOverflow('central downloads');
+  await screenshot('forge-loaded');
+  checks.push('Forge on-demand multi-project discovery: safe identity, filename search, project filter, no automatic binaries');
+
+  await setValue('forge-project','Nexus-Alpha');
+  releaseMode = 'error';
+  await evaluate("document.getElementById('forge-refresh').click()");
+  await waitUntil(()=>evaluate(`document.getElementById('forge-status').textContent.includes(${JSON.stringify(locales.en.forgeError)})`),'Forge HTTP403');
+  releaseMode = 'catalogue';
+  await evaluate("document.getElementById('forge-load').click()");
+  await waitUntil(()=>evaluate("document.querySelectorAll('#forge-list article').length===2 && document.getElementById('forge-cancel').hidden"),'Forge retry');
+  releaseMode = 'slow';
+  await evaluate("document.getElementById('forge-refresh').click()");
+  await waitUntil(()=>heldReleases.length>0,'held Forge release request');
+  await evaluate("document.getElementById('forge-cancel').click()");
+  assert.ok(await evaluate(`document.getElementById('forge-status').textContent.includes(${JSON.stringify(locales.en.forgeCancelled)})`),'Forge cancellation is explicit');
+  releaseMode = 'catalogue';
+  await setValue('forge-project','Nexus-Beta');
+  await evaluate("document.getElementById('forge-load').click()");
+  await waitUntil(()=>evaluate("document.querySelectorAll('#forge-list article').length===2 && document.getElementById('forge-cancel').hidden"),'Forge newer selected project');
+  for (const held of heldReleases.splice(0)) {
+    try { await cdp.send('Fetch.fulfillRequest',{requestId:held.requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:'application/json'},{name:'Access-Control-Allow-Origin',value:'*'}],body:Buffer.from(JSON.stringify(held.body)).toString('base64')}); }
+    catch (error) { if (!/Invalid InterceptionId|Invalid interceptionId/i.test(error.message)) throw error; }
+  }
+  assert.ok(await evaluate("[...document.querySelectorAll('#forge-list h3')].every(h=>h.textContent.startsWith('Nexus-Beta'))"),'Cancelled Forge cannot replace newer project');
+  checks.push('Forge HTTP403/retry, cancellation and stale-response isolation');
+  await navigate(`${origin}/?forge-rate-limit=1`);
+  releaseMode = 'rateLimited';
+  await setValue('forge-project','Nexus-Alpha');
+  await evaluate("document.getElementById('forge-load').click()");
+  await waitUntil(()=>evaluate(`document.getElementById('forge-status').textContent.includes(${JSON.stringify(locales.en.forgeRateLimited)})`),'Forge HTTP429 Retry-After');
+  assert.equal(await evaluate("document.getElementById('forge-load').disabled"),true,'Forge prevents retry before Retry-After deadline');
+  const requestsAfterRateLimit=externalRequests.length;
+  await evaluate("document.querySelector('[data-project=\"Nexus-Alpha\"]').click()");
+  await waitUntil(()=>evaluate("!document.getElementById('project-retry').hidden"),'shared cooldown README error');
+  await key('Escape','Escape',27);
+  await waitUntil(()=>evaluate("!document.getElementById('project-dialog').open && document.activeElement.dataset.project==='Nexus-Alpha'"),'close rate-limited project and restore focus');
+  await settleDialogClose();
+  await evaluate("document.querySelector('[data-project=\"Nexus-Alpha\"]').click()");
+  await waitUntil(()=>evaluate("!document.getElementById('project-retry').hidden"),'reopened project retains shared cooldown');
+  await evaluate("document.querySelector('#release-catalogue summary').click()");
+  await waitUntil(()=>evaluate("!document.getElementById('release-retry').hidden"),'shared cooldown release error');
+  await key('Escape','Escape',27);
+  await waitUntil(()=>evaluate("!document.getElementById('project-dialog').open && document.activeElement.dataset.project==='Nexus-Alpha'"),'close shared cooldown dialog and restore focus');
+  await settleDialogClose();
+  await evaluate("document.getElementById('activity-load').click()");
+  await waitUntil(()=>evaluate(`document.getElementById('activity-status').textContent.includes(${JSON.stringify(locales.en.activity_error)})`),'shared cooldown activity error');
+  await evaluate("document.getElementById('catalogue-refresh').click()");
+  await waitUntil(()=>evaluate(`document.getElementById('catalogue-status').textContent.includes(${JSON.stringify(locales.en.catalogueRateLimited)})`),'shared cooldown catalogue state');
+  assert.equal(externalRequests.length,requestsAfterRateLimit,'Reopening or switching panels does not bypass Retry-After');
+  assert.ok(!externalRequests.some(url => new URL(url).pathname.includes('/releases/download/')), 'Forge never downloads binary assets automatically');
+  checks.push('Forge HTTP429 honors shared Retry-After across reopened project/releases/activity/catalogue without extra requests');
+  releaseMode = 'empty';
 
   await evaluate("localStorage.setItem('nexus-lang','en');localStorage.setItem('nexus-theme','obsidian')");
   await navigate(`${origin}/?readme-states=1`);
@@ -537,19 +922,58 @@ try {
   await waitUntil(() => evaluate(`document.getElementById('sync-status').textContent===${JSON.stringify(locales.en.unavailable)}`), 'snapshot and remote error state');
   assert.equal(await evaluate("document.getElementById('repo-list').children.length"), 0, 'No fabricated repositories when both sources fail');
   checks.push('snapshot and remote failure show unavailable state with no fabricated data');
+
+  unavailableSnapshot=false;forceStaleSnapshot=false;
+  const beforeNoScript=externalRequests.length;
+  await cdp.send('Emulation.setScriptExecutionDisabled',{value:true});
+  await cdp.send('Page.navigate',{url:`${origin}/?no-javascript=1`});
+  await waitUntil(()=>evaluate("document.readyState==='complete' && Boolean(document.getElementById('static-catalogue'))"),'no-JavaScript static catalogue');
+  assert.equal(await evaluate("document.getElementById('repo-list').children.length"),0,'Disabled JavaScript leaves no inferred dynamic records');
+  assert.equal(await evaluate("document.querySelectorAll('#static-catalogue li a').length"),actualSnapshot.repos.length,'Static HTML retains actual saved public repositories without JavaScript');
+  assert.equal(await evaluate("document.getElementById('static-catalogue').hidden"),false,'Static catalogue is visible without JavaScript');
+  assert.equal(externalRequests.length,beforeNoScript,'No JavaScript means no GitHub API requests');
+  assert.ok(await evaluate("Boolean(document.querySelector('a[href=\"https://github.com/TheDEvorger\"]'))"),'Direct GitHub path remains available without JavaScript');
+  await assertNoOverflow('no-JavaScript page');
+  await screenshot('no-javascript');
+  checks.push('No JavaScript: real static catalogue and direct GitHub links remain accessible, no API requests');
+  await cdp.send('Emulation.setScriptExecutionDisabled',{value:false});
+
+  const notFoundTitles={en:'Page not found',tr:'Sayfa bulunamadı',de:'Seite nicht gefunden'};
+  for (const width of [320,1280]) {
+    await cdp.send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
+    for (const lang of ['en','tr','de']) {
+      for (const theme of ['obsidian','parchment']) {
+        await evaluate(`localStorage.setItem('nexus-lang',${JSON.stringify(lang)});localStorage.setItem('nexus-theme',${JSON.stringify(theme)})`);
+        await cdp.send('Page.navigate',{url:`${origin}/404.html?check=${width}-${lang}-${theme}`});
+        await waitUntil(()=>evaluate(`document.readyState==='complete' && document.querySelector('h1')?.textContent===${JSON.stringify(notFoundTitles[lang])}`),'localized 404');
+        assert.deepEqual(await evaluate('({lang:document.documentElement.lang,theme:document.documentElement.dataset.theme})'),{lang,theme},'404 restores chosen language and theme');
+        assert.equal(await evaluate("document.querySelector('a.primary').href"),`${origin}/`,'404 Home link resolves to site root');
+        assert.equal(await evaluate("document.querySelector('a.secondary').href"),`${origin}/#projects`,'404 Projects link resolves to archive');
+        assert.equal(await evaluate("document.querySelector('meta[name=robots]').content"),'noindex','Missing page is not indexed as duplicate content');
+        await auditLabels('404');
+        await assertNoOverflow(`404 ${width} ${lang} ${theme}`);
+        await screenshot(`404-${width}-${lang}-${theme}`);
+        checks.push(`404 ${width}px ${lang} ${theme}: translated recovery, settings, valid Home/Projects, no overflow`);
+      }
+    }
+  }
   assert.deepEqual(exceptions, [], 'No unhandled browser exceptions');
   assert.deepEqual(consoleErrors, [], 'No JavaScript console errors');
   assert.deepEqual(protocolErrors, [], 'No browser harness protocol errors');
   console.log(`PASS ${checks.at(-1)}`);
-  const report = {browser: executable, node: process.version, scenarios: checks, scenarioCount: checks.length, browserExceptions: exceptions, javascriptConsoleErrors: consoleErrors, contrast, scope: 'Sampled computed text, placeholder, control-border and focus-indicator contrast; keyboard and semantic smoke checks. This is not a complete WCAG conformance assessment.'};
+  const report = {browser: executable, node: process.version, scenarios: checks, scenarioCount: checks.length, browserExceptions: exceptions, javascriptConsoleErrors: consoleErrors, contrast,
+    performance:{conditions:'Headless installed Chrome over localhost; three-repository deterministic snapshot fixture; cache disabled; no CPU or network throttling; one initial navigation each at360/1280px EN/Obsidian; sampled after catalogue render plus500ms without interaction. Initial CLS uses maximum1s-gap/5s-session burst excluding recent input. Not page-lifetime field metrics or Lighthouse scores.',samples:performanceSamples,
+      references:['https://developer.mozilla.org/en-US/docs/Web/API/PerformanceObserver/observe','https://developer.mozilla.org/en-US/docs/Web/API/LargestContentfulPaint','https://web.dev/articles/cls']},
+    scope: 'Sampled computed text, placeholder, control-border and focus-indicator contrast; keyboard and semantic smoke checks. This is not a complete WCAG conformance assessment.'};
   if (process.env.NEXUS_SCREENSHOT_DIR) await writeFile(join(resolve(process.env.NEXUS_SCREENSHOT_DIR), 'browser-report.json'), JSON.stringify(report, null, 2) + '\n');
   console.log('Contrast samples:', JSON.stringify(contrast));
+  console.log('Initial lab samples:',JSON.stringify(performanceSamples.map(({label,fcpMs,lcpMs,initialCls,startupExternalRequests,runtimeDecodedBodyBytes})=>({label,fcpMs,lcpMs,initialCls,startupExternalRequests,runtimeDecodedBodyBytes}))));
   console.log(`Browser smoke: ${checks.length} scenarios passed; 0 browser exceptions; 0 JavaScript console errors. Browser: ${executable}`);
 } catch (error) {
   console.error(`Browser smoke FAILED: ${error.stack ?? error}`);
   if (exceptions.length) console.error('Browser exceptions:', exceptions);
   if (cdp) {
-    try { console.error('Browser state:', await evaluate("({url:location.href,status:document.getElementById('project-status')?.textContent,source:document.getElementById('sync-status')?.textContent,activity:document.getElementById('activity-status')?.textContent})")); } catch {}
+    try { console.error('Browser state:', await evaluate("({url:location.href,status:document.getElementById('project-status')?.textContent,source:document.getElementById('sync-status')?.textContent,activity:document.getElementById('activity-status')?.textContent,paletteOpen:document.getElementById('command-dialog')?.open,active:document.activeElement?.id})")); } catch {}
   }
   if (externalRequests.length) console.error('Last intercepted requests:', externalRequests.slice(-8));
   try { await screenshot('failure'); } catch {}

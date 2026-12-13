@@ -1,4 +1,5 @@
 import {OWNER, safeRepo} from './model.mjs';
+import {githubHttpError, assertGithubRequestAllowed, observeGithubError} from './project-api.mjs';
 
 const API = `https://api.github.com/users/${OWNER}/events/public`;
 const MAX_PAGE_BYTES = 1024 * 1024;
@@ -96,6 +97,7 @@ export async function fetchPublicActivity({fetchImpl = globalThis.fetch, signal,
   let reachedEnd = false;
   for (let page = 1; page <= MAX_PAGES; page++) {
     requestSignal.throwIfAborted();
+    assertGithubRequestAllowed(fetchImpl);
     const response = await fetchImpl(`${API}?per_page=100&page=${page}`, {
       headers: {Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2026-03-10'},
       credentials: 'omit',
@@ -104,7 +106,9 @@ export async function fetchPublicActivity({fetchImpl = globalThis.fetch, signal,
     });
     if (!response.ok) {
       await response.body?.cancel();
-      throw Error(`GitHub activity HTTP ${response.status}`);
+      const error=githubHttpError(response);
+      error.message=`GitHub activity HTTP ${response.status}`;
+      throw observeGithubError(error, fetchImpl);
     }
     const rows = await readPage(response);
     if (!Array.isArray(rows) || rows.length > 100) throw Error('Invalid GitHub activity response');

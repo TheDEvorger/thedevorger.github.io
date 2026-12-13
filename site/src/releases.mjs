@@ -86,7 +86,9 @@ export async function fetchProjectReleases(repoName, options = {}) {
           continue;
         }
         seenAssets.add(asset.name);
-        assets.push({name: asset.name, url: assetUrl, size: count(asset.size), downloads: count(asset.download_count)});
+        const digest = typeof asset.digest === 'string' && /^sha256:[a-fA-F0-9]{64}$/.test(asset.digest) ? asset.digest.toLowerCase() : null;
+        assets.push({name: asset.name, url: assetUrl, size: count(asset.size), downloads: count(asset.download_count),
+          ...(digest ? {digest} : {})});
         assetCount++;
       }
       releases.push({

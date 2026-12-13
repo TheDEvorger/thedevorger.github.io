@@ -1,6 +1,25 @@
-﻿# Ałek’ryŧhæ Nexus · Genesis Seed 0.1
+# Ałek’ryŧhæ Nexus 2.0
 
 TheDEvorger'ın GitHub ile bağlantılı kişisel mühendislik arşivi. Ücretsiz GitHub Pages için bağımlılıksız, statik HTML/CSS/ESM uygulaması; EN/TR/DE, Obsidian/Parchment temaları ve erişilebilir proje kataloğu.
+
+Bu çalışma ağacı Nexus 2.0 yerel geliştirmesidir. Önceki Genesis Seed yayınına ait izin ve kanıtlar tarihsel olarak korunur; 2.0 için commit, push veya deploy yapılmadı. Native ESM/Node 22 ve sıfır bağımlılık sözleşmesi sürer.
+
+## Nexus 2.0 ile gelenler
+
+Ek geliştirme: Core/Vector/WorldBuilder için commit kaynaklarına bağlı EN/TR/DE teknik özetler; kaynakla doğrulanan atlas düğümleri; paylaşılabilir arama/proje URL'leri ve geri/ileri desteği; çatal/arşiv filtreleri, temizleme ve kırkarlı proje gösterimi. Arama ve tema değişimi diğer panelleri yeniden oluşturmaz. Bağlantı kopyalama yalnızca düğmeyle çalışır; pano izni yoksa elle kopyalama alanı açılır. Paylaşım bağlantıları gelen URL'deki ilgisiz parametreleri taşımaz.
+
+Bu ek dilimin güncel sonucu: **132/132 Node testi, 79/79 Chrome senaryosu**, sıfır JavaScript hatası ve 108 görüntü. İçerik/artifact denetimi ve workflow kontrolleri geçti. Yerel ilk yükleme ölçümleri ve sınırları [QA kaydındadır](docs/QA.md); Lighthouse veya canlı yayın sonucu olarak sunulmaz.
+
+- Daha kısa mobil hero, altı hedefli navigasyon ve klavyeyle açılan mobil menü.
+- Açık katalogdan açıklanabilir otomatik proje adayları; arşivle ortak kartlar ve doğrulanmış README detayları. Seçim kişisel kürasyon veya katkı rolü iddiası değildir.
+- Üç disiplin üzerinden açılabilen teknoloji/kanıt ilişkileri; bağımsız birincil dil dağılımı korunur. Puan veya kıdem çıkarılmaz.
+- Merkezi Forge: depo/etiket/dosya araması, istek üzerine seri yükleme, yenileme, iptal ve kısmi sonuçlar. En fazla 20 depo, 500 sürüm, 2.000 dosya ve toplam 60 saniye. API'nin verdiği geçerli SHA-256 gösterilir; binary doğrulama/güvenlik garantisi değildir.
+- Komut paleti: Ctrl+K/Cmd+K, yerel proje/bölüm/ayar araması, oklar, Enter, Tab, Escape ve odak iadesi. Yazı girişinde kısayol kullanıcı girdisini kesmez.
+- JavaScript kapalıyken gerçek kayıtlı katalog ve GitHub bağlantıları; tema/dil destekli 404, Pages alt yolu için build sırasında üretilen base URL.
+- Katalog yenileme/iptal, eski veri etiketi ve API görünümlerinde ortak bellek içi Retry-After bekleme süresi. Token, otomatik retry veya yeni saklama yok.
+- Onaylı timeline/CV/PDF, makale indeksi/dil fallback'i, ayrı origin sandbox demoları ve glif kaydı için test edilmiş altyapı. Gerçek içerik yokken bu bölümler gizlidir. [İçerik sözleşmesi](docs/CONTENT.md).
+
+CV/iletişim kapsamı, kariyer/eğitim kayıtları, makale/demo izinleri ve 240 kanonik glif dosyaları hâlâ gerekli. PWA/service worker ayrı cache/sürüm yaşam döngüsü doğrulaması gerektirdiği için ertelendi. [Görevler](TASKS.md), [uygulama denetimi](docs/NEXUS_2_PLAN.md), [kararlar](docs/DECISIONS.md).
 
 ## Windows'ta başlat
 
@@ -37,6 +56,8 @@ Katalog en fazla 20×100 depo; proje sürümleri en fazla 5×100 sürüm, sürü
 | `npm test` | Node testleri |
 | `npm run browser:check` | Kurulu Chrome/Edge/Chromium ile bağımlılıksız tarayıcı kontrolleri |
 | `npm run sync` | Gerçek açık GitHub verisini atomik kaydeder; hata halinde kayıt korunur ve çıkış kodu 1 olur |
+| `npm run snapshot:html` | Doğrulanmış kayıtlı JSON'dan JavaScript gerektirmeyen HTML kataloğunu güvenli/idempotent üretir; deploy build'inde sync sonrasında çalışır |
+| `npm run content:check` | Açık içerik, kaynak, dosya sınırı ve onaylı varlıkları salt okunur denetler; CI ve artifact öncesi zorunludur |
 | `npm run metadata` | `NEXUS_SITE_URL` ortam değişkenindeki doğrulanmış Pages adresinden SEO dosyalarını üretir; varsayılan URL yok |
 | `npm run share:card` | Mevcut astrolabdan SVG ve 1200×630 PNG paylaşım görselini yeniden üretir; kurulu Chrome/Edge gerekir |
 
@@ -57,7 +78,7 @@ Push/main, elle çalıştırma ve günde iki defa (05:23/17:23 UTC) yenileme tan
 Resmî rehberler: [Pages yayın kaynağı](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site), [Actions güvenliği](https://docs.github.com/en/actions/reference/security/secure-use), [GitHub README API](https://docs.github.com/en/rest/repos/contents#get-a-repository-readme), [sürümler API'si](https://docs.github.com/en/rest/releases/releases#list-releases).
 ## Doğrulama ve kalan işler
 
-Node 22.23.5 üzerinde 62/62 test ve Chrome'da 20/20 senaryo geçti. 360/1280px, EN/TR/DE, iki tema, klavye, zararlı README, indirme bağlantıları ve ağ hataları kontrol edildi. Kontrast ölçümleri ve kapsam sınırları: [docs/QA.md](docs/QA.md). Ayrıca gerçek GitHub CI/Pages çalışmaları ve 16 canlı tarayıcı kontrolü geçti. Tam WCAG uygunluğu iddia edilmez.
+Nexus 2.0 başlangıcı: Node 22.23.5 üzerinde 62/62 test ve Chrome'da 20/20 senaryo yeniden geçti. Final: **105/105 Node testi ve 75/75 Chrome senaryosu**, sıfır JavaScript hatası. 320–1440px, EN/TR/DE, iki tema, klavye, metin büyütme/reflow ve reduced-motion doğrulandı; 107 ekran görüntüsü yerel `.qa-artifacts/nexus2-final/` içindedir. Ayrıntılar ve kapsam sınırları [docs/QA.md](docs/QA.md) içindedir. Lighthouse, gerçek toolbar zoom ve ekran okuyucu kombinasyonları ölçülmedi. Tarihsel CI/Pages ve 16 canlı kontrol önceki sürüme aittir; Nexus 2.0 canlı yayın veya tam WCAG uygunluğu iddia edilmez.
 
 Yayın doğrulandı (NEX-007); onaylı çok dilli CV (NEX-104) bekliyor. Mevcut metin ve geçici geometri, bu sürümü yayımlama izni kapsamında korunuyor; kanonik glif iddiası yok. Makaleler, onaylı demolar ve kanonik 240 glif sonraki dilimlerdir. Sahte CV, tarih, metrik veya glif eklenmez; [TASKS.md](TASKS.md) durumları ve [docs/DECISIONS.md](docs/DECISIONS.md) kararları açıklar.
 

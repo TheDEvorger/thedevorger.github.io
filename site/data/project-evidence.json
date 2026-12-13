@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "projects": [
+    {
+      "repositoryFullName": "TheDEvorger/Alekrythae-Core",
+      "observedAt": "2026-12-06T13:24:47.122Z",
+      "sources": [
+        {
+          "id": "readme",
+          "url": "https://github.com/TheDEvorger/Alekrythae-Core/blob/9917ea9ee6d5b58df946dfc6648528628bb0176d/README.md"
+        }
+      ],
+      "paragraphs": {
+        "en": [
+          "Core separates .alek application interfaces from a Windows host built with C#, .NET 10, WPF, WebView2 and SQLite.",
+          "Its documented bridge routes native requests to storage and lifecycle services. The README describes a source-build workflow; WebView2 remains a separate dependency, and the host is not an operating-system sandbox."
+        ],
+        "tr": [
+          "Core, .alek uygulamalarının arayüzünü C#, .NET 10, WPF, WebView2 ve SQLite kullanan Windows barındırıcısından ayırır.",
+          "Belgelenen köprü, yerel istekleri depolama ve yaşam döngüsü hizmetlerine yönlendirir. README kaynak koddan derleme akışını anlatır; WebView2 ayrı bir bağımlılıktır ve barındırıcı işletim sistemi düzeyinde bir sandbox değildir."
+        ],
+        "de": [
+          "Core trennt die Oberfläche von .alek-Anwendungen von einem Windows-Host auf Basis von C#, .NET 10, WPF, WebView2 und SQLite.",
+          "Die dokumentierte Brücke leitet native Anfragen an Speicher- und Lebenszyklusdienste weiter. Die README beschreibt den Build aus dem Quellcode; WebView2 bleibt eine separate Abhängigkeit, und der Host bietet keine Sandbox auf Betriebssystemebene."
+        ]
+      },
+      "technologies": [
+        {"name": "C#", "sourceIds": ["readme"]},
+        {"name": ".NET 10", "sourceIds": ["readme"]},
+        {"name": "WPF", "sourceIds": ["readme"]},
+        {"name": "WebView2", "sourceIds": ["readme"]},
+        {"name": "SQLite", "sourceIds": ["readme"]}
+      ]
+    },
+    {
+      "repositoryFullName": "TheDEvorger/Alekrythae-Vector",
+      "observedAt": "2026-12-06T13:24:48.246Z",
+      "sources": [
+        {
+          "id": "readme",
+          "url": "https://github.com/TheDEvorger/Alekrythae-Vector/blob/c1ab7f137146746a2e26598afcc3b74cc7a38fd3/README.md"
+        }
+      ],
+      "paragraphs": {
+        "en": [
+          "Vector converts raster images into editable SVG paths. A local Node.js service delegates tracing to a worker thread using VisionCortex VTracer.",
+          "The documented pipeline separates the .alek interface from image processing. Initial engine setup needs internet access; very large SVG outputs may omit the preview."
+        ],
+        "tr": [
+          "Vector, raster görselleri düzenlenebilir SVG yollarına dönüştürür. Yerel Node.js hizmeti, vektörleştirmeyi VisionCortex VTracer kullanan bir worker thread üzerinde yürütür.",
+          "Belgelenen akış, .alek arayüzünü görsel işlemeden ayırır. Motorun ilk kurulumu internet bağlantısı gerektirir; çok büyük SVG çıktılarında önizleme gösterilmeyebilir."
+        ],
+        "de": [
+          "Vector wandelt Rasterbilder in bearbeitbare SVG-Pfade um. Ein lokaler Node.js-Dienst übergibt die Vektorisierung an einen Worker-Thread mit VisionCortex VTracer.",
+          "Die dokumentierte Verarbeitung trennt die .alek-Oberfläche von der Bildverarbeitung. Die Ersteinrichtung der Engine benötigt Internetzugang; bei sehr großen SVG-Ausgaben kann die Vorschau entfallen."
+        ]
+      },
+      "technologies": [
+        {"name": "Node.js", "sourceIds": ["readme"]},
+        {"name": "VTracer", "sourceIds": ["readme"]},
+        {"name": "SVG", "sourceIds": ["readme"]}
+      ]
+    },
+    {
+      "repositoryFullName": "TheDEvorger/Alekrythae-WorldBuilder-FaeraTh",
+      "observedAt": "2026-12-06T13:24:49.445Z",
+      "sources": [
+        {
+          "id": "readme",
+          "url": "https://github.com/TheDEvorger/Alekrythae-WorldBuilder-FaeraTh/blob/6d41462a7bd1f03374285b989e6a03f6c378c0f1/README.md"
+        }
+      ],
+      "paragraphs": {
+        "en": [
+          "World Builder connects lore, writing and 2D planning in a local-first .alek application. JavaScript modules rely on the separate Core Windows host.",
+          "An orchestrator and legacy compatibility layer support gradual modularization. The README warns that storage schemas and runtime interfaces may change during the 0.x series."
+        ],
+        "tr": [
+          "World Builder; kurgu bilgisi, yazı ve 2D planlamayı local-first bir .alek uygulamasında birleştirir. JavaScript modülleri ayrı Core Windows barındırıcısına dayanır.",
+          "Orkestratör ve eski sürümlerle uyumluluk katmanı, aşamalı modülerleştirmeyi destekler. README, 0.x serisinde depolama şemalarının ve çalışma zamanı arayüzlerinin değişebileceğini belirtir."
+        ],
+        "de": [
+          "World Builder verbindet Weltwissen, Schreiben und 2D-Planung in einer Local-first-.alek-Anwendung. Die JavaScript-Module benötigen den separaten Core-Windows-Host.",
+          "Ein Orchestrator und eine Kompatibilitätsschicht unterstützen die schrittweise Modularisierung. Laut README können sich Speicherschemata und Laufzeitschnittstellen innerhalb der 0.x-Reihe ändern."
+        ]
+      },
+      "technologies": [
+        {"name": "JavaScript", "sourceIds": ["readme"]},
+        {"name": "WebView2", "sourceIds": ["readme"]}
+      ]
+    }
+  ]
+}
